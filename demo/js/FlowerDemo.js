@@ -89,7 +89,8 @@ export function srgbToLinear(c) {
         return c / 12.92;
     }
     else {
-        return Math.pow((c + 0.055) / 1.055, 2.4);
+        const arg0__3 = (c + 0.055) / 1.055;
+        return Math.pow(arg0__3, 2.4);
     }
 }
 
