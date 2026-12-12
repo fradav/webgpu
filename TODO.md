@@ -3,15 +3,24 @@ Perharps take some hints from `https://github.com/dotnet-websharper/WebGPU`
 
 ---
 
-## Status (2026-12-11)
+## Status (2026-12-12)
 
-Done: package scaffolded at `src/WebGPU/` (Fable.Browser.WebGPU 0.1.0), bindings
-converted from `@webgpu/types`, `dotnet build` clean, sample compiles against it
-(`samples/`). See `README.md` for design notes and caveats.
+Done:
+- package at `src/WebGPU/` (Fable.Browser.WebGPU 0.1.0), bindings converted from
+  `@webgpu/types`
+- three demos run in Safari/WebGPU; ocean-cube and flower generate every shader
+  with FShade, the waterfall stays raw WGSL
+- GitHub repository: <https://github.com/fradav/webgpu>
+- GitHub Actions: CI (build + Fable + pack), package publish to GitHub Packages
+  on `v*` tags, Pages deployment
+- published `Fable.Browser.WebGPU 0.1.0` on GitHub Packages
+- demos and docs live at <https://fradav.github.io/webgpu/>
+- FShade WGSL backend PR: <https://github.com/krauthaufen/FShade/pull/41>
 
 Open:
-- Smoke-test the Fable→JS emit in a real app (triangle example) before publishing.
-- When contributing upstream: swap NuGet refs for `ProjectReference`s to `../Dom`
-  and `../Event` in the fsproj, add `"WebGPU"` to `build.fsx` packages list.
-- Drop the placeholder `ImageBitmap`/`OffscreenCanvas`/`VideoFrame` once
+- upstream contribution to fable-browser: swap NuGet refs for `ProjectReference`s
+  to `../Dom` and `../Event` in the fsproj, add `"WebGPU"` to `build.fsx`
+  packages list.
+- drop the placeholder `ImageBitmap`/`OffscreenCanvas`/`VideoFrame` once
   fable-browser ships them.
+- optionally publish the package to nuget.org in addition to GitHub Packages.
