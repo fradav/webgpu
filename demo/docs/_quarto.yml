@@ -1,0 +1,42 @@
+project:
+  type: website
+  # Render next to the sources: the docs link to the demo pages and to
+  # ../../tools with paths that are valid from demo/docs/.
+  output-dir: .
+
+website:
+  title: "The demos, explained"
+  page-footer:
+    left: "Fable + WebGPU + FShade — demo documentation"
+  navbar:
+    left:
+      - text: "Overview"
+        href: index.qmd
+      - text: "1 · Waterfall"
+        href: 01-waterfall.qmd
+      - text: "2 · Ocean cube"
+        href: 02-ocean-cube.qmd
+      - text: "3 · Flower"
+        href: 03-flower.qmd
+    right:
+      - text: "Waterfall demo"
+        href: ../index.html
+      - text: "Ocean demo"
+        href: ../ocean.html
+      - text: "Flower demo"
+        href: ../flower.html
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+    toc-depth: 3
+    code-copy: true
+    code-overflow: wrap
+    fig-align: center
+    highlight-style: github
+
+execute:
+  enabled: false

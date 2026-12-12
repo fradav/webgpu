@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>2. Ocean cube — shaders as F# quotations (FShade) – The demos, explained</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-7c4c925c85d17cd13e5d25d243afdf7a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-312d25712f6760b4d0c71b927b4d5ad7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-7c4c925c85d17cd13e5d25d243afdf7a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">The demos, explained</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./01-waterfall.html"> 
+<span class="menu-text">1 · Waterfall</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./02-ocean-cube.html" aria-current="page"> 
+<span class="menu-text">2 · Ocean cube</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./03-flower.html"> 
+<span class="menu-text">3 · Flower</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./../index.html"> 
+<span class="menu-text">Waterfall demo</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./../ocean.html"> 
+<span class="menu-text">Ocean demo</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./../flower.html"> 
+<span class="menu-text">Flower demo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#why-write-shaders-in-f" id="toc-why-write-shaders-in-f" class="nav-link active" data-scroll-target="#why-write-shaders-in-f">1. Why write shaders in F#?</a></li>
+  <li><a href="#the-shadergen-pre-step" id="toc-the-shadergen-pre-step" class="nav-link" data-scroll-target="#the-shadergen-pre-step">2. The ShaderGen pre-step</a>
+  <ul class="collapse">
+  <li><a href="#what-the-generated-module-contains" id="toc-what-the-generated-module-contains" class="nav-link" data-scroll-target="#what-the-generated-module-contains">What the generated module contains</a></li>
+  <li><a href="#where-the-pre-step-runs" id="toc-where-the-pre-step-runs" class="nav-link" data-scroll-target="#where-the-pre-step-runs">Where the pre-step runs</a></li>
+  </ul></li>
+  <li><a href="#the-scene-in-numbers" id="toc-the-scene-in-numbers" class="nav-link" data-scroll-target="#the-scene-in-numbers">3. The scene in numbers</a></li>
+  <li><a href="#uniforms-one-block-per-shader" id="toc-uniforms-one-block-per-shader" class="nav-link" data-scroll-target="#uniforms-one-block-per-shader">4. Uniforms: one block per shader</a></li>
+  <li><a href="#the-shaders" id="toc-the-shaders" class="nav-link" data-scroll-target="#the-shaders">5. The shaders</a>
+  <ul class="collapse">
+  <li><a href="#background.fs-the-studio-background" id="toc-background.fs-the-studio-background" class="nav-link" data-scroll-target="#background.fs-the-studio-background">5.1 <code>Background.fs</code> — the studio background</a></li>
+  <li><a href="#lines.fs-the-cube-wireframe" id="toc-lines.fs-the-cube-wireframe" class="nav-link" data-scroll-target="#lines.fs-the-cube-wireframe">5.2 <code>Lines.fs</code> — the cube wireframe</a></li>
+  <li><a href="#surface.wgsl-the-water-surface" id="toc-surface.wgsl-the-water-surface" class="nav-link" data-scroll-target="#surface.wgsl-the-water-surface">5.3 <code>surface.wgsl</code> — the water surface</a></li>
+  <li><a href="#interior.wgsl-seabed-walls-caustics" id="toc-interior.wgsl-seabed-walls-caustics" class="nav-link" data-scroll-target="#interior.wgsl-seabed-walls-caustics">5.4 <code>interior.wgsl</code> — seabed, walls, caustics</a></li>
+  <li><a href="#glass.wgsl-the-panes" id="toc-glass.wgsl-the-panes" class="nav-link" data-scroll-target="#glass.wgsl-the-panes">5.5 <code>glass.wgsl</code> — the panes</a></li>
+  <li><a href="#shafts.wgsl-light-beams" id="toc-shafts.wgsl-light-beams" class="nav-link" data-scroll-target="#shafts.wgsl-light-beams">5.6 <code>shafts.wgsl</code> — light beams</a></li>
+  </ul></li>
+  <li><a href="#draw-order-and-transparency" id="toc-draw-order-and-transparency" class="nav-link" data-scroll-target="#draw-order-and-transparency">6. Draw order and transparency</a></li>
+  <li><a href="#the-frame-and-the-camera" id="toc-the-frame-and-the-camera" class="nav-link" data-scroll-target="#the-frame-and-the-camera">7. The frame and the camera</a></li>
+  <li><a href="#things-to-try" id="toc-things-to-try" class="nav-link" data-scroll-target="#things-to-try">8. Things to try</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">2. Ocean cube — shaders as F# quotations (FShade)</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Page: <a href="../ocean.html"><code>ocean.html</code></a> · Source: <a href="../OceanCube.fs"><code>OceanCube.fs</code></a> · Shaders: <a href="../../tools/ShaderGen"><code>tools/ShaderGen</code></a></p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="img/ocean-cube.png" class="img-fluid figure-img"></p>
+<figcaption>ocean cube</figcaption>
+</figure>
+</div>
+<p>A glass box filled with water: a wavy surface, a sand seabed crossed by caustics, four glass panes, ten light shafts and a line-drawn cube. Every shader in this demo — including the fullscreen background and the cube wireframe — is written in <strong>F# with FShade</strong> and compiled to WGSL by a build step. Only the waterfall demo keeps raw WGSL strings.</p>
+<p>That is the real subject of this demo: how an F# function becomes a GPU shader, and how the compiler hands the reflected interface back to the F# host code.</p>
+<hr>
+<section id="why-write-shaders-in-f" class="level2">
+<h2 class="anchored" data-anchor-id="why-write-shaders-in-f">1. Why write shaders in F#?</h2>
+<p>An FShade shader is an ordinary F# function whose body is a <strong>quotation</strong>: a data structure describing the code, which FShade can inspect and translate. Here is the water-surface vertex stage, reduced to its skeleton:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> SurfaceVertex =</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span> <span class="op">[&lt;</span>Semantic<span class="op">(</span><span class="st">"GridPos"</span><span class="op">)&gt;]</span> p : V2f <span class="op">}</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> SurfaceVarying =</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span> <span class="op">[&lt;</span>Position<span class="op">&gt;]</span> clip : V4f</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>      <span class="op">[&lt;</span>Semantic<span class="op">(</span><span class="st">"World"</span><span class="op">)&gt;]</span> world : V3f <span class="op">}</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> vertexShader <span class="op">(</span>v : SurfaceVertex<span class="op">)</span> =</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    vertex <span class="op">{</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> t = uniform.time * uniform.waveSpeed</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> p = v.p</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> w = V3f<span class="op">(</span>p.X, SURFY + wh p t uniform.waveAmp, p.Y<span class="op">)</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> <span class="op">{</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>            clip = uniform.proj * <span class="op">(</span>uniform.view * V4f<span class="op">(</span>w, <span class="fl">1.0</span>f<span class="op">))</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>            world = w</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Four things to notice:</p>
+<ul>
+<li><p><strong><code>vertex { ... }</code> is a computation expression.</strong> It builds the quotation of its body. <code>vertexShader</code> is never called at runtime with real vertex data.</p></li>
+<li><p><strong>The record types are the interface.</strong> <code>[&lt;Position&gt;]</code> marks the clip-space output (the WGSL <code>@builtin(position)</code>). <code>[&lt;Semantic("World")&gt;]</code> marks a varying: the fragment stage receives a <code>SurfaceVarying</code> whose <code>world</code> field is the interpolated world position. <code>[&lt;Semantic("GridPos")&gt;]</code> on the input names a vertex attribute.</p></li>
+<li><p><strong>Uniforms are typed members.</strong> <code>uniform?Globals?view</code> reads the field <code>view</code> of a uniform buffer called <code>Globals</code>. The demo declares them once:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> UniformScope <span class="kw">with</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">member</span> x.view     : M44f    = uniform?Globals?view</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">member</span> x.time     : <span class="dt">float32</span> = uniform?Globals?time</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">member</span> x.lightDir : V3f     = uniform?Globals?lightDir</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The type extension is what makes <code>uniform.time</code> type-check and what tells the backend the field’s type (and therefore its WGSL declaration).</p></li>
+<li><p><strong>Helpers need <code>[&lt;ReflectedDefinition&gt;]</code>.</strong> A function called from shader code must expose its body as a quotation too, or FShade cannot inline it:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="op">[&lt;</span>ReflectedDefinition<span class="op">&gt;]</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> vnoise <span class="op">(</span>p : V2f<span class="op">)</span> = ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></li>
+</ul>
+<p>The <strong>key idea</strong>: the shader’s interface <em>and</em> its uniform layout are derived from F# types. Nothing is duplicated in a string, so the generated WGSL and the host-side byte offsets cannot drift apart.</p>
+<p>Two conventions differ from GLSL and are worth memorising:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>FShade</th>
+<th>GLSL equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Fun.Lerp w a b</code></td>
+<td><code>mix(a, b, w)</code> — weight <strong>first</strong></td>
+</tr>
+<tr class="even">
+<td><code>Fun.Smoothstep x a b</code></td>
+<td><code>smoothstep(a, b, x)</code> — value <strong>first</strong></td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+<section id="the-shadergen-pre-step" class="level2">
+<h2 class="anchored" data-anchor-id="the-shadergen-pre-step">2. The ShaderGen pre-step</h2>
+<p>FShade runs on .NET; the browser runs Fable output. Quotations cannot be compiled in the browser, so the build compiles them <strong>ahead of time</strong> and embeds the resulting WGSL string in the Fable bundle.</p>
+<pre class="text"><code>tools/ShaderGen/*.fs          F# shaders (Surface, Interior, Glass, Shafts, Flower,
+                              Background, Lines, Normal, Post)
+        │
+        │  dotnet run --project tools/ShaderGen -- demo
+        ▼
+Effect.compose [vertex; fragment]
+Effect.toModule { ... }
+ModuleCompiler.compileWGSL
+        │
+        ├── demo/js/shaders/*.wgsl        readable output, for inspection
+        └── demo/generated/*Shader.fs     code + reflected interface
+                │
+                │  &lt;Compile Include="generated/..."&gt; in OceanCube.fsproj
+                ▼
+             Fable  →  demo/js/OceanCube.js  →  browser</code></pre>
+<p><code>Program.fs</code> composes each pair of stages into an <code>Effect</code> and calls one <code>emit</code> helper. The module configuration is where the backend is told what the demo expects:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> module_ =</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    effect</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    |&gt; Effect<span class="kw">.</span>toModule <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        depthRange     = Range1f<span class="op">(</span><span class="fl">-1.0</span>f, <span class="fl">1.0</span>f<span class="op">)</span>   //<span class="co"> keep clip z in [-1,1]</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        flipHandedness = <span class="kw">false</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        lastStage      = ShaderStage<span class="kw">.</span>Fragment</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        outputs        = Map<span class="kw">.</span>ofList <span class="op">[</span> <span class="st">"Colors"</span>, <span class="op">(</span>typeof&lt;V4f&gt;, <span class="dv">0</span><span class="op">)</span> <span class="op">]</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>depthRange = (-1, 1)</code> means “do not remap depth”: the demo’s perspective matrix already produces OpenGL-style <code>z ∈ [-1, 1]</code>, and WebGPU accepts it because the scene is far from the near plane. <code>outputs</code> names the fragment result and pins it to <code>@location(0)</code>.</p>
+<section id="what-the-generated-module-contains" class="level3">
+<h3 class="anchored" data-anchor-id="what-the-generated-module-contains">What the generated module contains</h3>
+<p><code>emit</code> writes the WGSL and, next to it, an F# module with the reflected interface. For the surface shader:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> code = <span class="st">""" ... the whole WGSL module ... """</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> group = <span class="dv">0</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> binding = <span class="dv">0</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> bufferSize = <span class="dv">192</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> vertexEntry = <span class="st">"vs_main"</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> fragmentEntry = <span class="st">"fs_main"</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> offsets : Map&lt;<span class="dt">string</span>, <span class="dt">int</span>&gt; =</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    Map<span class="kw">.</span>ofList <span class="op">[</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"camPos"</span>, <span class="dv">0</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"lightDir"</span>, <span class="dv">16</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">"proj"</span>, <span class="dv">32</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"time"</span>, <span class="dv">96</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">"view"</span>, <span class="dv">112</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="st">"waveAmp"</span>, <span class="dv">176</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">"waveSpeed"</span>, <span class="dv">180</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Two properties of this output drive the host code:</p>
+<ol type="1">
+<li><strong>Each shader gets its own, smaller uniform block.</strong> FShade only emits the fields the shader actually reads. The surface shader needs seven fields; the glass shader needs three. Nothing is shared, so a field added to one shader cannot shift the offsets of another.</li>
+<li><strong>Fields are sorted alphabetically, not in source order.</strong> That is why the demo never computes an offset by hand — it always looks it up: <code>SurfaceShader.offsets.["view"] / 4</code>.</li>
+</ol>
+<p>The matrix convention also differs. FShade treats matrices as row-major and the generated WGSL multiplies <strong>vector × matrix</strong>:</p>
+<pre class="wgsl"><code>output.Positions = ((vec4&lt;f32&gt;(w, 1.0) * globals.view) * globals.proj);</code></pre>
+<p>The demo builds column-major matrices with its CPU helpers (<code>proj * (view * p)</code>), so it transposes on upload with <code>putT</code>. Both spellings describe the same transform; mixing them without transposing does not.</p>
+</section>
+<section id="where-the-pre-step-runs" class="level3">
+<h3 class="anchored" data-anchor-id="where-the-pre-step-runs">Where the pre-step runs</h3>
+<p><code>Build.fs</code> wires the dependency explicitly:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="st">"ShaderGen"</span> ==&gt; <span class="st">"BuildRelease"</span> ==&gt; <span class="st">"Fable"</span> ==&gt; <span class="st">"Demo"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>so <code>./build.sh</code> always regenerates the shaders before compiling the demos. To regenerate only the shaders:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./build.sh</span> <span class="at">-t</span> ShaderGen</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># or</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> tools/ShaderGen <span class="at">--</span> demo</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>tools/ShaderGen/FShade.WGSL.targets</code> holds the <code>ProjectReference</code> to the sibling FShade repository. It lives in an import on purpose: Paket’s project scanner does not follow imports, so it will not try to reconcile FShade’s own <code>paket.references</code> against this repository’s lock file.</p>
+<hr>
+</section>
+</section>
+<section id="the-scene-in-numbers" class="level2">
+<h2 class="anchored" data-anchor-id="the-scene-in-numbers">3. The scene in numbers</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> boxHalf = <span class="fl">3.0</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> floorY  = <span class="fl">-2.2</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> surfY   = <span class="fl">1.30</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> rimY    = surfY + <span class="fl">0.12</span>   //<span class="co"> 1.42</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> gridN   = <span class="dv">96</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Buffer</th>
+<th>Vertex layout</th>
+<th>Count</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>interior</td>
+<td><code>pos3 @0</code>, <code>nrm3 @12</code>, <code>kind @24</code>, stride 28</td>
+<td>5 quads</td>
+<td>floor + 4 walls, <strong>inward</strong> normals</td>
+</tr>
+<tr class="even">
+<td>surface</td>
+<td><code>GridPos2 @0</code>, stride 8</td>
+<td>96×96 cells × 6</td>
+<td>flat grid; height applied in the vertex shader</td>
+</tr>
+<tr class="odd">
+<td>glass</td>
+<td><code>pos3 @0</code>, <code>nrm3 @12</code>, <code>uv2 @24</code>, stride 32</td>
+<td>4 panes × 6</td>
+<td><strong>outward</strong> normals; uv for the rim</td>
+</tr>
+<tr class="even">
+<td>shafts</td>
+<td><code>center3 @0</code>, <code>seed @12</code>, <code>corner2 @16</code>, stride 24</td>
+<td>10 quads × 6</td>
+<td>one billboard per shaft</td>
+</tr>
+<tr class="odd">
+<td>edges</td>
+<td><code>pos3 @0</code>, stride 12</td>
+<td>12 lines</td>
+<td>cube wireframe</td>
+</tr>
+</tbody>
+</table>
+<p>The walls stop at <code>rimY</code>, just above the waterline, so the surface always meets a pane and the seam is hidden. <code>kind</code> is a float used as a branch: <code>0</code> = sand, <code>1</code> = stone.</p>
+<p>Because generated shader locations are alphabetical, the pipeline’s attribute order is <em>not</em> the struct order. The demo spells the mapping out at each pipeline:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>//<span class="co"> interior: generated locations are alphabetical: Kind, Nrm, Pos</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="op">[</span> <span class="op">(</span><span class="fl">24.</span>, GPUVertexFormat<span class="kw">.</span>Float32<span class="op">)</span>      //<span class="co"> Kind -&gt; @location(0)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="fl">12.</span>, GPUVertexFormat<span class="kw">.</span>Float32x3<span class="op">)</span>    //<span class="co"> Nrm  -&gt; @location(1)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="fl">0.</span>,  GPUVertexFormat<span class="kw">.</span>Float32x3<span class="op">)</span> <span class="op">]</span>  //<span class="co"> Pos  -&gt; @location(2)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This is a useful habit when reading any FShade-generated pipeline: trust the attribute table, not the field order in the F# record.</p>
+<hr>
+</section>
+<section id="uniforms-one-block-per-shader" class="level2">
+<h2 class="anchored" data-anchor-id="uniforms-one-block-per-shader">4. Uniforms: one block per shader</h2>
+<p>Each shader reads only the fields it needs, so the demo uploads five small blocks (the background has no uniforms at all):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Shader</th>
+<th>Size</th>
+<th>Fields (offset in bytes)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>lines</td>
+<td>128</td>
+<td>proj 0, view 64</td>
+</tr>
+<tr class="even">
+<td>surface</td>
+<td>192</td>
+<td>camPos 0, lightDir 16, proj 32, time 96, view 112, waveAmp 176, waveSpeed 180</td>
+</tr>
+<tr class="odd">
+<td>interior</td>
+<td>208</td>
+<td>absorb 0, camPos 16, causticI 28, causticSpd 32, lightDir 48, proj 64, time 128, view 144</td>
+</tr>
+<tr class="even">
+<td>glass</td>
+<td>144</td>
+<td>camPos 0, proj 16, view 80</td>
+</tr>
+<tr class="odd">
+<td>shafts</td>
+<td>176</td>
+<td>camPos 0, lightDir 16, proj 32, shaftI 96, time 100, view 112</td>
+</tr>
+</tbody>
+</table>
+<p>Each frame the demo fills one <code>float32[]</code> per shader, using the generated offsets, and writes it to a dedicated buffer. Five buffers mean five bind groups, but also five chances to forget a field — which is why the offsets map exists.</p>
+<hr>
+</section>
+<section id="the-shaders" class="level2">
+<h2 class="anchored" data-anchor-id="the-shaders">5. The shaders</h2>
+<p>All six are generated from F#; the two smallest come first, the rest follow in draw order.</p>
+<section id="background.fs-the-studio-background" class="level3">
+<h3 class="anchored" data-anchor-id="background.fs-the-studio-background">5.1 <code>Background.fs</code> — the studio background</h3>
+<p>Source: <a href="../../tools/ShaderGen/Background.fs"><code>Background.fs</code></a> → <a href="../js/shaders/background.wgsl"><code>background.wgsl</code></a></p>
+<p><strong>Inputs</strong>: none (three vertices generated from <code>@builtin(vertex_index)</code>). <strong>Output</strong>: an opaque gradient at <code>@location(0)</code>.</p>
+<p><strong>Key idea</strong>: draw a <strong>fullscreen triangle</strong>, not a quad. The positions <code>(-1,-3), (-1,1), (3,1)</code> cover the whole clip square with one primitive; the off-screen parts are clipped. The fragment mixes a bottom and a top colour by <code>uv.y</code> and adds a soft radial pool of light behind the cube:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> col = Fun<span class="kw">.</span>Lerp<span class="op">(</span>Fun<span class="kw">.</span>Smoothstep<span class="op">(</span>v.uv.Y, <span class="fl">0.0</span>f, <span class="fl">1.0</span>f<span class="op">)</span>, bot, top<span class="op">)</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> d = <span class="op">(</span>v.uv - V2f<span class="op">(</span><span class="fl">0.5</span>f, <span class="fl">0.54</span>f<span class="op">))</span> * V2f<span class="op">(</span><span class="fl">1.0</span>f, <span class="fl">1.55</span>f<span class="op">)</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> glow = <span class="fl">1.0</span>f - Fun<span class="kw">.</span>Smoothstep<span class="op">(</span>Vec<span class="kw">.</span>Length d, <span class="fl">0.0</span>f, <span class="fl">0.60</span>f<span class="op">)</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> V4f<span class="op">(</span>col + V3f<span class="op">(</span><span class="fl">0.070</span>f, <span class="fl">0.140</span>f, <span class="fl">0.175</span>f<span class="op">)</span> * glow, <span class="fl">1.0</span>f<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The pipeline disables depth writes and always passes the depth test, so the background never occludes anything.</p>
+</section>
+<section id="lines.fs-the-cube-wireframe" class="level3">
+<h3 class="anchored" data-anchor-id="lines.fs-the-cube-wireframe">5.2 <code>Lines.fs</code> — the cube wireframe</h3>
+<p>Source: <a href="../../tools/ShaderGen/Lines.fs"><code>Lines.fs</code></a> → <a href="../js/shaders/lines.wgsl"><code>lines.wgsl</code></a></p>
+<p><strong>Inputs</strong>: <code>pos3</code> per vertex, 24 vertices (12 lines). <strong>Output</strong>: a translucent cyan line colour.</p>
+<p>The vertex stage is the same <code>view</code>/<code>proj</code> transform as everywhere else. The fragment returns <code>V3f(0.55, 0.86, 1.0) * 0.30</code> with alpha <code>0.30</code>, and the pipeline blends it additively. It is drawn last with <code>depthCompare = LessEqual</code> and no depth write, so the edges sit on the glass rim without cutting into it. WebGPU lines are always one pixel wide; the effect comes from the additive blend, not from thickness.</p>
+</section>
+<section id="surface.wgsl-the-water-surface" class="level3">
+<h3 class="anchored" data-anchor-id="surface.wgsl-the-water-surface">5.3 <code>surface.wgsl</code> — the water surface</h3>
+<p>Source: <a href="../../tools/ShaderGen/Surface.fs"><code>Surface.fs</code></a> → <a href="../js/shaders/surface.wgsl"><code>surface.wgsl</code></a></p>
+<p><strong>Inputs</strong>: <code>GridPos2</code> (the flat xz grid). <strong>Varyings</strong>: clip position + world position. <strong>Output</strong>: straight-alpha colour.</p>
+<p><strong>Key idea</strong>: displace in the vertex stage, but derive the normal in the fragment stage from <strong>finite differences of the same height function</strong>. The visible geometry and the shading therefore cannot disagree.</p>
+<p>The height is a sum of eight sine waves with incommensurate directions and frequencies (no common wavelength → no visible interference lattice), multiplied by a slow swell and an edge fade:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> q = p + surfWarp p t * <span class="fl">1.9</span>f          //<span class="co"> low-frequency domain warp</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> h = sin <span class="op">(</span>dot q <span class="op">(</span><span class="fl">0.943</span>, <span class="fl">0.333</span><span class="op">)</span> * <span class="fl">1.6</span> + t * <span class="fl">1.10</span><span class="op">)</span> * <span class="fl">0.55</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>      + sin <span class="op">(</span>dot q <span class="op">(</span><span class="fl">-0.514</span>, <span class="fl">0.857</span><span class="op">)</span> * <span class="fl">2.3</span> + t * <span class="fl">1.45</span><span class="op">)</span> * <span class="fl">0.30</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>      + ...                                 //<span class="co"> six more, shrinking amplitudes</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> swell = <span class="fl">0.72</span> + <span class="fl">0.56</span> * vnoise <span class="op">(</span>p * <span class="fl">0.55</span> + <span class="op">(</span>t*<span class="fl">0.06</span>, t*<span class="fl">0.04</span><span class="op">))</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>h * swell * amp * edgeFade p</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>edgeFade</code> is <code>smoothstep(0, 0.40, distance-to-wall)</code>: the amplitude goes to zero at the panes, so the surface meets the glass instead of clipping through it. <code>surfWarp</code> bends the crests with value noise so the waves do not read as a sine grid.</p>
+<p>The fragment rebuilds the gradient by sampling the height at <code>p + (e,0)</code> and <code>p + (0,e)</code> with <code>e = 0.02</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> g = wgrad <span class="op">(</span>V2f<span class="op">(</span>v.world.X, v.world.Z<span class="op">))</span> t uniform.waveAmp</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> n = Vec<span class="kw">.</span>normalize <span class="op">(</span>V3f<span class="op">(</span>-g.X, <span class="fl">1.0</span>f, -g.Y<span class="op">))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Shading, in order:</p>
+<ol type="1">
+<li><strong>Sky reflection.</strong> Reflect the view ray on <code>n</code>, use the reflected ray’s elevation for a two-colour gradient, and add a sun disc plus halo: <code>pow(sd, 400) * 12 + pow(sd, 24) * 0.25</code>.</li>
+<li><strong>Fresnel.</strong> <code>f = 0.06 + 0.94 * pow(1 - n·v, 3)</code>. At grazing angles the surface becomes a mirror; looking straight down it becomes transparent.</li>
+<li><strong>Specular.</strong> Two Blinn-Phong lobes, a tight glint (<code>pow(nh, 500) * 3</code>) and a broad sheen (<code>pow(nh, 60) * 0.25</code>).</li>
+<li><strong>Body.</strong> <code>mix(deep, sky, f)</code> over a dark teal, then the specular added.</li>
+<li><strong>Alpha.</strong> <code>0.25 + 0.70 * f</code>, clamped to <code>0.95</code>.</li>
+</ol>
+<p>The pipeline blends with <code>SrcAlpha / OneMinusSrcAlpha</code> and does <strong>not</strong> write depth: the surface tints whatever is behind it (interior, shafts) instead of hiding it.</p>
+</section>
+<section id="interior.wgsl-seabed-walls-caustics" class="level3">
+<h3 class="anchored" data-anchor-id="interior.wgsl-seabed-walls-caustics">5.4 <code>interior.wgsl</code> — seabed, walls, caustics</h3>
+<p>Source: <a href="../../tools/ShaderGen/Interior.fs"><code>Interior.fs</code></a> → <a href="../js/shaders/interior.wgsl"><code>interior.wgsl</code></a></p>
+<p><strong>Inputs</strong>: <code>Pos</code>, <code>Nrm</code>, <code>Kind</code>. <strong>Output</strong>: opaque colour.</p>
+<p><strong>Key idea</strong>: a caustic is not painted on the floor — it is evaluated at the point where the <strong>light ray through the fragment</strong> crossed the water surface. That single projection makes caustics line up across the floor and the walls.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> drop = max <span class="op">(</span>SURFY - v.world.Y<span class="op">)</span> <span class="fl">0.0</span>f</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> lxz  = V2f<span class="op">(</span>lightDir.X, lightDir.Z<span class="op">)</span> / max lightDir.Y <span class="fl">0.25</span>f</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> surf = V2f<span class="op">(</span>v.world.X, v.world.Z<span class="op">)</span> + lxz * drop</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Walking from the fragment towards the sun until <code>y = SURFY</code> gives <code>surf</code>. The caustic pattern is then sampled at <code>surf</code>, so two points at different depths that receive light through the same surface point get the same caustic value.</p>
+<p>The pattern itself is three warped <strong>ridges</strong>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> ridge x = exp <span class="op">(</span><span class="fl">-5.0</span>f * abs <span class="op">(</span>sin x<span class="op">))</span>   //<span class="co"> thin bright lines</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>a * b * <span class="fl">0.70</span>f + b * c * <span class="fl">0.30</span>f</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>exp(-k|sin|)</code> is the classic cheap caustic: a periodic function that peaks in narrow bright lines instead of smooth lobes. A low-frequency domain warp is applied first; a strong or fast warp shreds the ridges into noise.</p>
+<p>The rest of the shader:</p>
+<ul>
+<li><strong>Back-face discard.</strong> The walls carry inward normals, so <code>dot(n, viewDir) &lt;= 0</code> identifies a near wall that would hide the interior; it is discarded.</li>
+<li><strong>Sun pool.</strong> <code>exp(-dot(surf,surf) * 0.16)</code> brightens the centre of the box.</li>
+<li><strong>Sand vs stone.</strong> <code>kind &lt; 0.5</code> selects two noise scales and a warm sand palette; otherwise a grey-blue stone palette. A contact shadow darkens the floor near the walls.</li>
+<li><strong>Beer-Lambert.</strong> <code>exp(-absorb * drop)</code> attenuates the lit colour with depth; the result is mixed towards a blue-green water colour, so red disappears first as you look deeper.</li>
+<li><strong>Haze.</strong> A distance term mixes towards the same water colour.</li>
+</ul>
+<p>The pipeline writes depth (<code>Less</code>), making the interior the only opaque pass in the scene.</p>
+</section>
+<section id="glass.wgsl-the-panes" class="level3">
+<h3 class="anchored" data-anchor-id="glass.wgsl-the-panes">5.5 <code>glass.wgsl</code> — the panes</h3>
+<p>Source: <a href="../../tools/ShaderGen/Glass.fs"><code>Glass.fs</code></a> → <a href="../js/shaders/glass.wgsl"><code>glass.wgsl</code></a></p>
+<p><strong>Inputs</strong>: <code>Pos</code>, <code>Nrm</code>, <code>Uv</code>. <strong>Output</strong>: straight-alpha colour.</p>
+<p><strong>Key idea</strong>: the rim is a <strong>thin band in UV space</strong>, not a thick border. With <code>e = max(|2u-1|, |2v-1|)</code> the band is the last 1.2 % of the pane:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> rim = Fun<span class="kw">.</span>Smoothstep<span class="op">(</span>e, <span class="fl">0.988</span>f, <span class="fl">1.0</span>f<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The comment in the source records why: an 8 % band on a 6-unit pane would be a 25 cm white slab. The rest is a Fresnel sheen:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> fres = Fun<span class="kw">.</span>Pow<span class="op">(</span><span class="fl">1.0</span>f - ndv, <span class="fl">4.0</span>f<span class="op">)</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> col = vec3<span class="op">(</span><span class="fl">0.55</span>, <span class="fl">0.75</span>, <span class="fl">0.90</span><span class="op">)</span> * <span class="op">(</span><span class="fl">0.06</span> + <span class="fl">0.50</span> * fres<span class="op">)</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>        + vec3<span class="op">(</span><span class="fl">0.82</span>, <span class="fl">0.94</span>, <span class="fl">1.00</span><span class="op">)</span> * rim * <span class="fl">1.2</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> a   = <span class="fl">0.015</span> + <span class="fl">0.16</span> * fres + rim * <span class="fl">0.45</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Outward normals mean <code>dot(n, viewDir) &lt;= 0</code> discards the panes behind the camera, so only the near panes are blended. No depth write.</p>
+</section>
+<section id="shafts.wgsl-light-beams" class="level3">
+<h3 class="anchored" data-anchor-id="shafts.wgsl-light-beams">5.6 <code>shafts.wgsl</code> — light beams</h3>
+<p>Source: <a href="../../tools/ShaderGen/Shafts.fs"><code>Shafts.fs</code></a> → <a href="../js/shaders/shafts.wgsl"><code>shafts.wgsl</code></a></p>
+<p><strong>Inputs</strong>: per-vertex <code>Center</code>, <code>Seed</code>, <code>Corner</code> (a unit quad). <strong>Output</strong>: premultiplied colour, additive.</p>
+<p><strong>Key idea</strong>: the quad’s long axis is a <strong>fixed downward direction tilted by the sun’s azimuth</strong>, not the camera’s up vector. Each billboard is built around a line that follows the sun:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> axis  = Vec<span class="kw">.</span>normalize <span class="op">(</span>V3f<span class="op">(</span>l.X, <span class="fl">-1.0</span>f, l.Z<span class="op">))</span>   //<span class="co"> downwards along the light</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> toCam = Vec<span class="kw">.</span>normalize <span class="op">(</span>uniform.camPos - v.c<span class="op">)</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> right = Vec<span class="kw">.</span>normalize <span class="op">(</span>Vec<span class="kw">.</span>cross axis toCam<span class="op">)</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> w = <span class="fl">0.16</span>f + Fun<span class="kw">.</span>Frac<span class="op">(</span>v.seed * <span class="fl">7.3</span>f<span class="op">)</span> * <span class="fl">0.26</span>f    //<span class="co"> per-shaft width</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> pos = v.c + right * <span class="op">(</span>v.corner.X * w<span class="op">)</span> + axis * <span class="op">(</span>v.corner.Y * <span class="fl">3.5</span>f * <span class="fl">0.5</span>f<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>right = axis × toCam</code> is perpendicular to both the beam and the view ray, so the quad always faces the camera while staying aligned with the beam direction. The fragment fades across the beam (<code>(1 - |x|)²</code>), fades towards the floor (<code>smoothstep(-1, 1, y)</code>), and adds a slow streak:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> a = shaftI * <span class="fl">0.24</span> * a0 * <span class="op">(</span><span class="fl">0.30</span> + <span class="fl">0.70</span> * top<span class="op">)</span> * streak</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> V4f<span class="op">(</span>vec3<span class="op">(</span><span class="fl">0.62</span>, <span class="fl">0.86</span>, <span class="fl">0.98</span><span class="op">)</span> * a, a<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Premultiplied output + <code>One + One</code> blending means overlapping beams accumulate light instead of occluding each other. Depth test on, depth write off.</p>
+<hr>
+</section>
+</section>
+<section id="draw-order-and-transparency" class="level2">
+<h2 class="anchored" data-anchor-id="draw-order-and-transparency">6. Draw order and transparency</h2>
+<pre class="text"><code>background   fullscreen triangle   no depth write, Always
+interior     triangles             depth write,  Less      ← the only opaque pass
+shafts       billboards            no write,     Less      ← additive
+surface      grid                  no write,     Less      ← alpha blend
+glass        panes                 no write,     Less      ← alpha blend
+edges        lines                 no write,     LessEqual ← additive</code></pre>
+<p>The order is a <strong>fixed painter’s order</strong>, not a sort:</p>
+<ol type="1">
+<li>The interior fills the depth buffer first, so every later fragment is tested against the real seabed and walls.</li>
+<li>Shafts are drawn before the surface: the water then blends <em>over</em> the beams, which is what makes them look submerged.</li>
+<li>The glass comes after the surface because the panes are nearest to the camera; blending them last avoids the surface tinting them.</li>
+<li>The wireframe is last and uses <code>LessEqual</code> so it can lie exactly on the rim.</li>
+</ol>
+<p>There is one render pass, so the depth buffer is discarded at the end (<code>depthStoreOp = Discard</code>). Culling is left at WebGPU’s default (<code>none</code>); the shaders implement two-sidedness explicitly with <code>discard</code>, which also lets the interior and glass pick the near side from their normals.</p>
+<hr>
+</section>
+<section id="the-frame-and-the-camera" class="level2">
+<h2 class="anchored" data-anchor-id="the-frame-and-the-camera">7. The frame and the camera</h2>
+<p>Each frame the demo:</p>
+<ol type="1">
+<li>advances <code>simTime</code> (paused or scaled by the <code>speed</code> slider);</li>
+<li>rebuilds <code>lightDir</code> from the sun azimuth/elevation sliders;</li>
+<li>computes the orbit camera (<code>view</code>, <code>proj</code>);</li>
+<li>writes one uniform buffer per shader and submits one command encoder.</li>
+</ol>
+<p>The camera is an orbit controller: drag to rotate, right-drag (or shift-drag) to pan, wheel to zoom, arrow keys to nudge, <code>+</code>/<code>-</code> to zoom, space to pause. Auto-orbit resumes two seconds after the last interaction.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Panel</th>
+<th>What it changes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>water / wave height</td>
+<td><code>waveAmp</code></td>
+</tr>
+<tr class="even">
+<td>water / wave speed</td>
+<td><code>waveSpeed</code></td>
+</tr>
+<tr class="odd">
+<td>water / absorption</td>
+<td><code>absorb</code></td>
+</tr>
+<tr class="even">
+<td>caustics / intensity, speed</td>
+<td><code>causticI</code>, <code>causticSpd</code></td>
+</tr>
+<tr class="odd">
+<td>light / shafts</td>
+<td><code>shaftI</code></td>
+</tr>
+<tr class="even">
+<td>light / sun azimuth, elevation</td>
+<td><code>lightDir</code></td>
+</tr>
+<tr class="odd">
+<td>camera / distance, pitch, look at Y, fov</td>
+<td>orbit camera</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+<section id="things-to-try" class="level2">
+<h2 class="anchored" data-anchor-id="things-to-try">8. Things to try</h2>
+<ol type="1">
+<li>Set <strong>wave height</strong> to 0. The surface becomes a flat mirror: the Fresnel term still reflects the sky, and the caustics keep moving underneath.</li>
+<li>Push <strong>absorption</strong> to 0.9, then to 0.02. At 0.9 the seabed turns blue-green within a metre; at 0.02 the whole column looks like air.</li>
+<li>Set <strong>caustics / intensity</strong> to 0, then <strong>speed</strong> to 0. The first removes the pattern; the second freezes it and makes the light projection obvious.</li>
+<li>Lower <strong>sun elevation</strong> to 10°. The shafts tilt, and the caustic projection stretches because <code>lightDir.y</code> becomes small (the shader clamps the divisor at 0.25 to keep it stable).</li>
+<li>Edit <code>Surface.fs</code>: change the number of sine terms or their frequencies, run <code>./build.sh -t ShaderGen</code>, reload the page. The generated offsets stay valid as long as the uniform fields do not change.</li>
+<li>Add a new uniform: declare it in <code>UniformScope</code>, use it in a shader, rerun ShaderGen, and read its offset from the generated <code>offsets</code> map. That is the whole workflow.</li>
+<li>Set <strong>light / shafts</strong> to 0 and look at the interior alone: the caustics are doing most of the “underwater” impression.</li>
+</ol>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Fable + WebGPU + FShade — demo documentation</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

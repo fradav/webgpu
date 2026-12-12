@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Fable.Browser.WebGPU</PackageId>
+    <Version>0.1.0</Version>
+    <PackageVersion>0.1.0</PackageVersion>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Fable bindings for the WebGPU browser API.</Description>
+    <Authors>fradav</Authors>
+    <PackageTags>fable;fable-binding;fable-javascript;webgpu;wgsl</PackageTags>
+    <RepositoryUrl>https://github.com/fradav/webgpu</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Browser.WebGPU.Enums.fs" />
+    <Compile Include="Browser.WebGPU.Types.fs" />
+    <Compile Include="Browser.WebGPU.Api.fs" />
+  </ItemGroup>
+  <!-- Dependencies live in src/WebGPU/paket.references (Paket, Main group).
+       When contributed to the fable-browser repository, replace them with
+       ProjectReferences to ../Dom and ../Event -->
+  <Import Project="..\..\.paket\Paket.Restore.targets" />
+</Project>

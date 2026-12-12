@@ -1,0 +1,4 @@
+group Main
+  nuget Fable.Core
+  nuget Fable.Browser.Dom
+  nuget Fable.Browser.Event

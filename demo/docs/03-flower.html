@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3. Flower — procedural geometry, cross-hatch, Sobel outline – The demos, explained</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-7c4c925c85d17cd13e5d25d243afdf7a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-312d25712f6760b4d0c71b927b4d5ad7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-7c4c925c85d17cd13e5d25d243afdf7a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">The demos, explained</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./01-waterfall.html"> 
+<span class="menu-text">1 · Waterfall</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./02-ocean-cube.html"> 
+<span class="menu-text">2 · Ocean cube</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./03-flower.html" aria-current="page"> 
+<span class="menu-text">3 · Flower</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./../index.html"> 
+<span class="menu-text">Waterfall demo</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./../ocean.html"> 
+<span class="menu-text">Ocean demo</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./../flower.html"> 
+<span class="menu-text">Flower demo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-the-three.js-original-does" id="toc-what-the-three.js-original-does" class="nav-link active" data-scroll-target="#what-the-three.js-original-does">1. What the three.js original does</a></li>
+  <li><a href="#procedural-geometry" id="toc-procedural-geometry" class="nav-link" data-scroll-target="#procedural-geometry">2. Procedural geometry</a>
+  <ul class="collapse">
+  <li><a href="#petals" id="toc-petals" class="nav-link" data-scroll-target="#petals">Petals</a></li>
+  <li><a href="#the-other-three" id="toc-the-other-three" class="nav-link" data-scroll-target="#the-other-three">The other three</a></li>
+  <li><a href="#normals-by-central-differences" id="toc-normals-by-central-differences" class="nav-link" data-scroll-target="#normals-by-central-differences">Normals by central differences</a></li>
+  <li><a href="#the-two-sheet-trick" id="toc-the-two-sheet-trick" class="nav-link" data-scroll-target="#the-two-sheet-trick">The two-sheet trick</a></li>
+  </ul></li>
+  <li><a href="#the-hatch-material" id="toc-the-hatch-material" class="nav-link" data-scroll-target="#the-hatch-material">3. The hatch material</a>
+  <ul class="collapse">
+  <li><a href="#vertex-stage-go-to-view-space" id="toc-vertex-stage-go-to-view-space" class="nav-link" data-scroll-target="#vertex-stage-go-to-view-space">Vertex stage: go to view space</a></li>
+  <li><a href="#fragment-stage-light-then-hatch" id="toc-fragment-stage-light-then-hatch" class="nav-link" data-scroll-target="#fragment-stage-light-then-hatch">Fragment stage: light, then hatch</a></li>
+  <li><a href="#texcube-three-projections-weighted-by-the-normal" id="toc-texcube-three-projections-weighted-by-the-normal" class="nav-link" data-scroll-target="#texcube-three-projections-weighted-by-the-normal"><code>texcube</code>: three projections, weighted by the normal</a></li>
+  <li><a href="#texh-one-hatch-layer" id="toc-texh-one-hatch-layer" class="nav-link" data-scroll-target="#texh-one-hatch-layer"><code>texh</code>: one hatch layer</a></li>
+  <li><a href="#getrand-explicit-lod-is-not-optional" id="toc-getrand-explicit-lod-is-not-optional" class="nav-link" data-scroll-target="#getrand-explicit-lod-is-not-optional"><code>getRand</code>: explicit LOD is not optional</a></li>
+  </ul></li>
+  <li><a href="#the-noise-texture-and-the-safari-detour" id="toc-the-noise-texture-and-the-safari-detour" class="nav-link" data-scroll-target="#the-noise-texture-and-the-safari-detour">4. The noise texture (and the Safari detour)</a></li>
+  <li><a href="#three-passes" id="toc-three-passes" class="nav-link" data-scroll-target="#three-passes">5. Three passes</a>
+  <ul class="collapse">
+  <li><a href="#pass-1-the-hatch" id="toc-pass-1-the-hatch" class="nav-link" data-scroll-target="#pass-1-the-hatch">Pass 1 — the hatch</a></li>
+  <li><a href="#pass-2-view-space-normals" id="toc-pass-2-view-space-normals" class="nav-link" data-scroll-target="#pass-2-view-space-normals">Pass 2 — view-space normals</a></li>
+  <li><a href="#pass-3-sobel-outline" id="toc-pass-3-sobel-outline" class="nav-link" data-scroll-target="#pass-3-sobel-outline">Pass 3 — Sobel outline</a></li>
+  </ul></li>
+  <li><a href="#lighting-constants-and-why-they-look-right" id="toc-lighting-constants-and-why-they-look-right" class="nav-link" data-scroll-target="#lighting-constants-and-why-they-look-right">6. Lighting constants, and why they look right</a></li>
+  <li><a href="#morphogenesis-and-the-panel" id="toc-morphogenesis-and-the-panel" class="nav-link" data-scroll-target="#morphogenesis-and-the-panel">7. Morphogenesis and the panel</a></li>
+  <li><a href="#things-to-try" id="toc-things-to-try" class="nav-link" data-scroll-target="#things-to-try">8. Things to try</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">3. Flower — procedural geometry, cross-hatch, Sobel outline</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Page: <a href="../flower.html"><code>flower.html</code></a> · Source: <a href="../FlowerDemo.fs"><code>FlowerDemo.fs</code></a> · Material: <a href="../../tools/ShaderGen/Flower.fs"><code>tools/ShaderGen/Flower.fs</code></a></p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="img/flower.png" class="img-fluid figure-img"></p>
+<figcaption>flower</figcaption>
+</figure>
+</div>
+<p><em>« Des Fleurs pour Schrödinger »</em> is a WebGPU port of the three.js project <a href="https://github.com/fradav/flower-scale-relativity"><code>flower-scale-relativity</code></a>. A parametric tulip is drawn as a pencil cross-hatch, with ink outlines at the silhouettes and creases.</p>
+<p>The demo builds directly on the ocean cube: the material is again an FShade shader compiled by <code>tools/ShaderGen</code>. What is new here is everything around the material — <strong>CPU-baked procedural geometry</strong>, a <strong>texture</strong>, <strong>offscreen render targets</strong>, and a <strong>fullscreen post-process</strong>. It is the first demo with more than one render pass.</p>
+<hr>
+<section id="what-the-three.js-original-does" class="level2">
+<h2 class="anchored" data-anchor-id="what-the-three.js-original-does">1. What the three.js original does</h2>
+<p>Three ingredients are worth knowing before reading the port:</p>
+<ol type="1">
+<li><strong>Geometry.</strong> For each of the four flower parts, the original creates a <code>BoxGeometry(1, 1, 1.01, 100, 1, 100)</code> and rewrites every vertex with a parametric function <code>f(r, rho, vertex)</code>. The box’s top and bottom faces both become the <em>same</em> flower surface, so each part ends up with two coincident sheets. The top face is then pushed outward along its normal by <code>thickness = 0.0005</code>; the bottom face stays in place. That pair becomes the front and the back sheet.</li>
+<li><strong>Material.</strong> A <code>MeshStandardMaterial</code> is patched through <code>onBeforeCompile</code> with <code>crossHatch.frag.glsl</code>. The hatch is evaluated in <strong>view space</strong>.</li>
+<li><strong>Outline.</strong> <code>PencilLinesPass</code> renders the scene’s view-space normals into a target, runs a Sobel filter over them, and composites the edges over the hatch image.</li>
+</ol>
+<p>The port keeps those three ideas but implements them directly:</p>
+<ul>
+<li>the two sheets are baked into one vertex buffer at rebuild time;</li>
+<li>the hatch material is written in F# with FShade (<code>Flower.fs</code>);</li>
+<li>the normal and Sobel passes are generated the same way (<code>Normal.fs</code>, <code>Post.fs</code>).</li>
+</ul>
+<hr>
+</section>
+<section id="procedural-geometry" class="level2">
+<h2 class="anchored" data-anchor-id="procedural-geometry">2. Procedural geometry</h2>
+<p>Each part is a function <code>P(r, rho) -&gt; (x, y, z)</code> sampled on a 100 × 100 grid. <code>r ∈ [0,1]</code> runs along the part, <code>rho ∈ [0,1]</code> around it.</p>
+<section id="petals" class="level3">
+<h3 class="anchored" data-anchor-id="petals">Petals</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> petTheta = <span class="fl">40.0</span> * pi / <span class="fl">180.0</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>addPart <span class="op">(</span><span class="kw">fun</span> r rho -&gt;</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> phi  = rho * <span class="fl">2.0</span> * pi - <span class="fl">2.0</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> rad  = petA * r * <span class="op">(</span><span class="fl">1.0</span> - petC * sin <span class="op">(</span>petK * phi<span class="op">))</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> tilt = petTheta - petD * r * r</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span>rad * sin tilt * cos <span class="op">(</span>phi + pi / petK<span class="op">)</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>     rad * cos tilt + petB * r * r,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>     rad * sin tilt * sin <span class="op">(</span>phi + pi / petK<span class="op">)))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>rad</code> is the petal outline: <code>sin(petK * phi)</code> carves <code>petK</code> lobes into the radius. <code>tilt</code> bends the petal downwards as <code>r</code> grows (<code>petD * r²</code>), and <code>petB * r²</code> lifts the centre. The <code>+ π/petK</code> rotates the lobes so a petal points towards the camera at the default view.</p>
+</section>
+<section id="the-other-three" class="level3">
+<h3 class="anchored" data-anchor-id="the-other-three">The other three</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Shape</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Sépales</strong></td>
+<td>same lobe formula at 73°</td>
+<td><code>sepA/B/C/K</code>, flatter than the petals</td>
+</tr>
+<tr class="even">
+<td><strong>Étamines</strong></td>
+<td><code>radEt = etA * (etB + 1 - r) * r * sin(π/64)</code></td>
+<td>scaled <code>(2, 1.2, 2)</code>, translated <code>-0.2</code> in Y</td>
+</tr>
+<tr class="odd">
+<td><strong>Tige</strong></td>
+<td><code>tigeA * (tigeB + r) * sin(63π/64)</code> around a near-vertical axis</td>
+<td>translated <code>+0.05</code> in Y</td>
+</tr>
+</tbody>
+</table>
+<p>The stamens and stem are nearly vertical cones: their <code>theta</code> angle is close to 0 or π, which is why they read as thin filaments and a stalk.</p>
+</section>
+<section id="normals-by-central-differences" class="level3">
+<h3 class="anchored" data-anchor-id="normals-by-central-differences">Normals by central differences</h3>
+<p>For every grid vertex the builder computes the two tangents with central differences and takes their cross product:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>//<span class="co"> dP/dr and dP/drho by central differences</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> drx = posX.<span class="op">[</span>ip*m + j<span class="op">]</span> - posX.<span class="op">[</span>ic*m + j<span class="op">]</span>   //<span class="co"> ...</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> rhx = posX.<span class="op">[</span>i*m + jp<span class="op">]</span> - posX.<span class="op">[</span>i*m + jc<span class="op">]</span>   //<span class="co"> ...</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>//<span class="co"> outward normal = cross(dP/drho, dP/dr)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> nx = rhy * drz - rhz * dry</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> ny = rhz * drx - rhx * drz</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> nz = rhx * dry - rhy * drx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Central differences are used instead of the analytic derivatives because the parametric functions are arbitrary F# lambdas; the numerical normal is accurate enough and works for all four parts with one code path.</p>
+</section>
+<section id="the-two-sheet-trick" class="level3">
+<h3 class="anchored" data-anchor-id="the-two-sheet-trick">The two-sheet trick</h3>
+<p>A parametric surface has no thickness, but the hatch material needs a normal on <strong>both</strong> sides. The builder emits two copies of every vertex:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>//<span class="co"> front sheet: offset outward, outward normal</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>vertexData.<span class="op">[</span>of_ + <span class="dv">0</span><span class="op">]</span> &lt;- x + nx * thickness   //<span class="co"> thickness = 0.0012</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>//<span class="co"> back sheet: in place, inward normal</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>vertexData.<span class="op">[</span>ob + <span class="dv">0</span><span class="op">]</span> &lt;- x</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>vertexData.<span class="op">[</span>ob + <span class="dv">3</span><span class="op">]</span> &lt;- -nx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>and builds the back-sheet triangles with reversed winding. The offset is <code>0.0012</code> (the original used <code>0.0005</code>; it is bumped slightly so the depth test reliably picks the front sheet). Culling is disabled, so both sheets are drawn; the depth buffer decides which one is visible.</p>
+<p>The index buffer is built <strong>once</strong>: the topology never changes, only the positions and normals do. On every slider change <code>rebuild ()</code> rewrites the vertex buffer and leaves the indices alone.</p>
+<p>Sizes: 4 parts × 2 sheets × 101² vertices ≈ 81,600 vertices (≈ 2 MB of positions and normals), plus ≈ 1.9 MB of <code>uint32</code> indices.</p>
+<hr>
+</section>
+</section>
+<section id="the-hatch-material" class="level2">
+<h2 class="anchored" data-anchor-id="the-hatch-material">3. The hatch material</h2>
+<p>Source: <a href="../../tools/ShaderGen/Flower.fs"><code>Flower.fs</code></a> → <a href="../js/shaders/flower.wgsl"><code>flower.wgsl</code></a></p>
+<p><strong>Inputs</strong>: <code>Pos</code>, <code>Nrm</code> per vertex. Because generated locations are alphabetical, the pipeline maps <code>Nrm</code> to <code>@location(0)</code> (offset 12) and <code>Pos</code> to <code>@location(1)</code> (offset 0), stride 24.</p>
+<p><strong>Uniforms</strong> (<code>Globals</code>, 224 bytes) and bindings:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Offset</th>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td><code>dirI</code></td>
+<td>directional light intensity (12)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>exposure</code></td>
+<td>hatch calibration (default 0.8)</td>
+</tr>
+<tr class="odd">
+<td>16</td>
+<td><code>groundColor</code></td>
+<td>hemisphere lower colour (linear)</td>
+</tr>
+<tr class="even">
+<td>28</td>
+<td><code>hemiI</code></td>
+<td>hemisphere intensity (16)</td>
+</tr>
+<tr class="odd">
+<td>32</td>
+<td><code>lightDir</code></td>
+<td>world-space light direction</td>
+</tr>
+<tr class="even">
+<td>48</td>
+<td><code>noiseSize</code></td>
+<td><code>(256, 256)</code></td>
+</tr>
+<tr class="odd">
+<td>64</td>
+<td><code>proj</code></td>
+<td>view → clip</td>
+</tr>
+<tr class="even">
+<td>128</td>
+<td><code>resolution</code></td>
+<td><code>(1, 1)</code> — a calibration constant, see below</td>
+</tr>
+<tr class="odd">
+<td>136</td>
+<td><code>scale</code></td>
+<td>hatch scale (default 14)</td>
+</tr>
+<tr class="even">
+<td>144</td>
+<td><code>skyColor</code></td>
+<td>hemisphere upper colour (linear)</td>
+</tr>
+<tr class="odd">
+<td>160</td>
+<td><code>view</code></td>
+<td>world → view</td>
+</tr>
+</tbody>
+</table>
+<p>Bindings: <code>globals</code> <code>@0</code>, <code>noiseTEX</code> <code>@1</code>, <code>noiseSAM</code> <code>@2</code>, all in group 0.</p>
+<section id="vertex-stage-go-to-view-space" class="level3">
+<h3 class="anchored" data-anchor-id="vertex-stage-go-to-view-space">Vertex stage: go to view space</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> vp = uniform.view * V4f<span class="op">(</span>v.p, <span class="fl">1.0</span>f<span class="op">)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> vn = uniform.view * V4f<span class="op">(</span>v.n, <span class="fl">0.0</span>f<span class="op">)</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> <span class="op">{</span> clip = uniform.proj * vp; vpos = vp.XYZ; nrm = vn.XYZ <span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Both the position and the normal are transformed into view space and passed to the fragment stage. This is not an optimisation: the hatch is defined <strong>in view space</strong>, exactly like the original.</p>
+<p><strong>Key idea</strong>: the pattern is anchored to the camera, not to the surface. Orbit the flower and the hatching is redrawn from the new viewpoint instead of sliding over the petals. That is what gives the image its “animated pencil drawing” character.</p>
+</section>
+<section id="fragment-stage-light-then-hatch" class="level3">
+<h3 class="anchored" data-anchor-id="fragment-stage-light-then-hatch">Fragment stage: light, then hatch</h3>
+<p>The lighting is the hemisphere + directional diffuse term of three.js’s <code>MeshStandardMaterial</code>, reproduced with its constants:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> ndl  = max <span class="fl">0.0</span>f <span class="op">(</span>Vec<span class="kw">.</span>dot n lV<span class="op">)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> w    = <span class="fl">0.5</span>f * Vec<span class="kw">.</span>dot n upV + <span class="fl">0.5</span>f</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> hemi = Fun<span class="kw">.</span>Lerp<span class="op">(</span>w, uniform.groundColor, uniform.skyColor<span class="op">)</span> * uniform.hemiI</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> dir  = V3f<span class="op">(</span>ndl * uniform.dirI<span class="op">)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> albedo = <span class="fl">0.2158</span>f                       //<span class="co"> linear luminance of 0x808080</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> lit  = <span class="op">(</span>hemi + dir<span class="op">)</span> * <span class="op">(</span>albedo / <span class="fl">3.14159265</span>f<span class="op">)</span> * uniform.exposure</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> luma = Vec<span class="kw">.</span>dot lit <span class="op">(</span>V3f<span class="op">(</span><span class="fl">0.299</span>f, <span class="fl">0.587</span>f, <span class="fl">0.114</span>f<span class="op">))</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> lum  = <span class="fl">3.0</span>f * luma</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>lum</code> is the only thing the hatch cares about: bright, lit areas stay white; shadowed areas fill with lines. The light and the up vector are rotated into view space first, so the shading follows the camera like the hatch does.</p>
+</section>
+<section id="texcube-three-projections-weighted-by-the-normal" class="level3">
+<h3 class="anchored" data-anchor-id="texcube-three-projections-weighted-by-the-normal"><code>texcube</code>: three projections, weighted by the normal</h3>
+<p>There are no UVs. Instead the surface is hatched three times, projected on the YZ, ZX and XY planes, and the results are blended by the <strong>squared normal components</strong>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> v = V3f<span class="op">(</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    texh <span class="op">(</span>V2f<span class="op">(</span>p.Y, p.Z<span class="op">))</span> lum,          //<span class="co"> YZ plane</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    texh rz lum,                       //<span class="co"> ZX plane, rotated by a</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    texh rxy lum<span class="op">)</span>                      //<span class="co"> XY plane, rotated by a</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>Vec<span class="kw">.</span>dot v <span class="op">(</span>V3f<span class="op">(</span>n.X * n.X, n.Y * n.Y, n.Z * n.Z<span class="op">))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A face pointing along X is mostly hatched by the YZ projection, a face pointing along Y by ZX, and so on. The squared weights make the transition smooth. The rotation <code>a = 2π/16</code> keeps the strokes off the coordinate axes.</p>
+</section>
+<section id="texh-one-hatch-layer" class="level3">
+<h3 class="anchored" data-anchor-id="texh-one-hatch-layer"><code>texh</code>: one hatch layer</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> sc = uniform.resolution.X / <span class="fl">300.0</span>f</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> sq = sqrt sc</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> r  = getRand <span class="op">(</span>p * <span class="fl">1.2</span>f / sq<span class="op">)</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>       - getRand <span class="op">(</span>p * <span class="fl">1.2</span>f / sq + V2f<span class="op">(</span><span class="fl">1.0</span>f, <span class="fl">-1.0</span>f<span class="op">)</span> * <span class="fl">1.5</span>f<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>sc</code> is a global density factor. The demo fills <code>resolution</code> with <code>(1, 1)</code>, so <code>sc</code> is a constant <code>1/300</code>: hatch density is independent of the window size. Write the canvas size there instead and the strokes would scale with the viewport.</li>
+<li><code>r</code> is a signed noise field (difference of two samples). Its absolute value weakens strokes later (<code>-0.3 * abs r.Z</code>), so the ink is uneven.</li>
+</ul>
+<p>The loop count is <strong>precomputed from the luminance</strong>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> t = <span class="op">(</span><span class="fl">1.0</span>f - lum<span class="op">)</span> * <span class="fl">5.0</span>f</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> nIter = <span class="kw">if</span> t &lt; <span class="fl">2.0</span>f <span class="kw">then</span> <span class="dv">3</span> <span class="kw">elif</span> t &lt; <span class="fl">3.0</span>f <span class="kw">then</span> <span class="dv">4</span> <span class="kw">else</span> <span class="dv">5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The original breaks out of the loop when <code>i &gt; (1 - lum) * 5 &amp;&amp; i &gt;= 2</code>. Since <code>lum</code> is loop-invariant, the number of executed iterations is fixed; computing it up front removes a data-dependent branch without changing the result.</p>
+<p>Each iteration rotates and stretches the sample domain into a line:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> ang = <span class="fl">-0.5</span>f - <span class="fl">0.08</span>f * fi * fi          //<span class="co"> successive stroke angles</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> c0  = V2f<span class="op">(</span>cos ang, cos <span class="op">(</span>ang - <span class="fl">1.6</span>f<span class="op">))</span>   //<span class="co"> rotated basis</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> c1  = V2f<span class="op">(</span>-c0.Y, c0.X<span class="op">)</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> uvh = mp * V2f<span class="op">(</span><span class="fl">0.05</span>f, <span class="fl">1.0</span>f<span class="op">)</span> * <span class="fl">1.3</span>f     //<span class="co"> squash one axis -&gt; lines</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> rh  = getRand <span class="op">(</span>uvh + V2f<span class="op">(</span>sin uvh.Y, <span class="fl">0.0</span>f<span class="op">))</span>  //<span class="co"> + sine shear</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> term = <span class="fl">1.0</span>f - Fun<span class="kw">.</span>Smoothstep<span class="op">(</span>rh.X + lum, <span class="fl">0.5</span>f, <span class="fl">1.5</span>f<span class="op">)</span> - <span class="fl">0.3</span>f * abs r.Z</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>uvh</code> multiplies one axis by <code>0.05</code>, so isotropic noise becomes long thin streaks; the sine shear bends them. The threshold <code>rh.X + lum</code> is the heart of the luminance response: as <code>lum</code> rises, <code>smoothstep(..., 0.5, 1.5)</code> is more often 1, the term drops to 0, and the stroke disappears. Bright areas stay white automatically.</p>
+<p>The iterations are combined as an average and a maximum:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.0</span>f - clamp <span class="fl">0.0</span>f <span class="fl">1.0</span>f <span class="op">(</span>Fun<span class="kw">.</span>Lerp<span class="op">(</span><span class="fl">0.5</span>f, hatch / s, hatch2<span class="op">))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>so overlapping strokes darken but never saturate to solid black.</p>
+</section>
+<section id="getrand-explicit-lod-is-not-optional" class="level3">
+<h3 class="anchored" data-anchor-id="getrand-explicit-lod-is-not-optional"><code>getRand</code>: explicit LOD is not optional</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> getRand <span class="op">(</span>pos : V2f<span class="op">)</span> =</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> tres = uniform.noiseSize</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    noise.SampleLevel<span class="op">(</span>uvSmooth <span class="op">(</span>pos / tres<span class="op">)</span> tres, <span class="fl">0.0</span>f<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>SampleLevel</code> compiles to WGSL <code>textureSampleLevel</code>, not <code>textureSample</code>. Two reasons:</p>
+<ol type="1">
+<li>The loop bound depends on per-fragment luminance, so control flow is <strong>non-uniform</strong>. <code>textureSample</code> computes derivatives implicitly, which WGSL forbids in non-uniform control flow; <code>textureSampleLevel(..., 0)</code> is always legal.</li>
+<li>It matches the original’s <code>textureLod(..., 0)</code> and makes the noise texture’s mip chain irrelevant — level 0 is always sampled.</li>
+</ol>
+<p><code>uvSmooth</code> is a small sine warp of the texture coordinates, so the strokes are not perfectly straight:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> s = V2f<span class="op">(</span>sin <span class="op">(</span>uv.X * res.X * pi2<span class="op">)</span>, sin <span class="op">(</span>uv.Y * res.Y * pi2<span class="op">))</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>uv + <span class="fl">0.6</span>f * s / pi2 / res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The output is grayscale: <code>vec4(line, line, line, 1)</code>.</p>
+<hr>
+</section>
+</section>
+<section id="the-noise-texture-and-the-safari-detour" class="level2">
+<h2 class="anchored" data-anchor-id="the-noise-texture-and-the-safari-detour">4. The noise texture (and the Safari detour)</h2>
+<p><code>assets/noise1.png</code> is a 256 × 256 grayscale image, uploaded as <code>Rgba8Unorm</code>, sampled with <code>Repeat</code> addressing and linear filtering. There are no mipmaps, which is fine because <code>getRand</code> always reads level 0.</p>
+<p>The upload does <strong>not</strong> use <code>copyExternalImageToTexture</code>. In Safari that call fails with</p>
+<pre class="text"><code>mip level(2147483647) greater than or equal to mipLevelCount(1)</code></pre>
+<p>because an optional-field conversion in the Fable binding ends up sending <code>-1</code> as the mip level. The demo sidesteps the bug by drawing the image into a 2D canvas, reading the pixels back with <code>getImageData</code>, and calling <code>writeTexture</code> with an explicit <code>bytesPerRow = 1024</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> rgba = imageToRgba noiseImg</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>copyLayout.bytesPerRow &lt;- Some <span class="fl">1024.</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>copyLayout.rowsPerImage &lt;- Some <span class="fl">256.</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>device.queue.writeTexture<span class="op">(</span>copyDst, U3<span class="kw">.</span>Case3 rgba, copyLayout, U2<span class="kw">.</span>Case1 <span class="op">[|</span> <span class="fl">256.</span>; <span class="fl">256.</span>; <span class="fl">1.</span> <span class="op">|])</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This path is portable and keeps the texture’s alpha channel intact.</p>
+<hr>
+</section>
+<section id="three-passes" class="level2">
+<h2 class="anchored" data-anchor-id="three-passes">5. Three passes</h2>
+<pre class="text"><code>Pass 1  flower.wgsl  →  colorTex  (canvas format)  + depth
+Pass 2  normal.wgsl  →  normalTex (rgba8unorm)     + depth
+Pass 3  post.wgsl    →  canvas: Sobel(normalTex) over colorTex</code></pre>
+<p>Both offscreen targets and the depth texture are recreated by <code>rebuildTargets ()</code> on resize; the post-process bind group is rebuilt with them.</p>
+<section id="pass-1-the-hatch" class="level3">
+<h3 class="anchored" data-anchor-id="pass-1-the-hatch">Pass 1 — the hatch</h3>
+<p>The material pipeline: triangle list, cull none, depth write on (<code>Less</code>), canvas format. One draw call, indexed.</p>
+</section>
+<section id="pass-2-view-space-normals" class="level3">
+<h3 class="anchored" data-anchor-id="pass-2-view-space-normals">Pass 2 — view-space normals</h3>
+<p>Source: <a href="../../tools/ShaderGen/Normal.fs"><code>Normal.fs</code></a> → <a href="../js/shaders/normal.wgsl"><code>normal.wgsl</code></a></p>
+<p>The vertex stage transforms both <code>Pos</code> and <code>Nrm</code> into view space and the fragment remaps the normal:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> n = Vec<span class="kw">.</span>normalize v.nrm</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> V4f<span class="op">(</span>n * <span class="fl">0.5</span>f + V3f<span class="op">(</span><span class="fl">0.5</span>f<span class="op">)</span>, <span class="fl">1.0</span>f<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The pipeline reuses the flower’s vertex buffer and attribute layout, but its own vertex entry (<code>NormalShader.vertexEntry</code>) and uniform block (view/proj only). The vertex output carries <code>@location(0) Nrm</code> plus the builtin clip position; the fragment input declares only <code>Nrm</code>, so that is all it consumes.</p>
+<p>The remap <code>n * 0.5 + 0.5</code> stores a signed normal in an unsigned texture — the same convention as three.js <code>MeshNormalMaterial</code>. It is not decoded back; the Sobel pass only needs <em>differences</em> between neighbouring normals, and the affine remap preserves them.</p>
+</section>
+<section id="pass-3-sobel-outline" class="level3">
+<h3 class="anchored" data-anchor-id="pass-3-sobel-outline">Pass 3 — Sobel outline</h3>
+<p>Source: <a href="../../tools/ShaderGen/Post.fs"><code>Post.fs</code></a> → <a href="../js/shaders/post.wgsl"><code>post.wgsl</code></a></p>
+<p>The shader draws a fullscreen triangle and samples both targets. The UV is flipped in Y (<code>0.5 - p.y * 0.5</code>) because the render target’s first row is the top of the screen.</p>
+<p>The Sobel operator runs on the <strong>luminance of the normal buffer</strong>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode fsharp code-with-copy"><code class="sourceCode fsharp"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> gx = <span class="op">(</span>s20 + <span class="fl">2.0</span>f * s21 + s22<span class="op">)</span> - <span class="op">(</span>s00 + <span class="fl">2.0</span>f * s01 + s02<span class="op">)</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> gy = <span class="op">(</span>s02 + <span class="fl">2.0</span>f * s12 + s22<span class="op">)</span> - <span class="op">(</span>s00 + <span class="fl">2.0</span>f * s10 + s20<span class="op">)</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> g = gx * gx + gy * gy</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> edge = Fun<span class="kw">.</span>Smoothstep<span class="op">(</span>g, <span class="fl">0.0</span>f, <span class="fl">0.03</span>f<span class="op">)</span> * uniform.outline</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> V4f<span class="op">(</span>Fun<span class="kw">.</span>Lerp<span class="op">(</span>edge, baseCol, lineColor<span class="op">)</span>, <span class="fl">1.0</span>f<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Normals change abruptly at silhouettes and at creases between petals, so the gradient finds both. A depth buffer would find silhouettes but not creases.</li>
+<li><code>0.03</code> is a soft threshold; <code>outline</code> is the GUI slider.</li>
+<li>The ink colour <code>(0.32, 0.12, 0.2)</code> is the dark reddish-brown of the original.</li>
+</ul>
+<p>The post shader has its own 16-byte uniform (<code>outline</code> + <code>texelSize</code>, where the texel size is recomputed on resize) and two clamp-to-edge samplers (the same <code>GPUSampler</code> object bound twice, once per texture declaration).</p>
+<hr>
+</section>
+</section>
+<section id="lighting-constants-and-why-they-look-right" class="level2">
+<h2 class="anchored" data-anchor-id="lighting-constants-and-why-they-look-right">6. Lighting constants, and why they look right</h2>
+<p>The material reproduces three.js’s <code>MeshStandardMaterial</code> with the values of the original scene:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Quantity</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>light direction</td>
+<td><code>normalize(-10, 10, -5)</code> (world)</td>
+</tr>
+<tr class="even">
+<td>sky colour</td>
+<td>sRGB <code>(122, 49, 20)</code> → linear</td>
+</tr>
+<tr class="odd">
+<td>ground colour</td>
+<td>sRGB <code>(72, 195, 255)</code> → linear</td>
+</tr>
+<tr class="even">
+<td>hemisphere intensity</td>
+<td>16</td>
+</tr>
+<tr class="odd">
+<td>directional intensity</td>
+<td>12</td>
+</tr>
+<tr class="even">
+<td>albedo</td>
+<td><code>0x808080</code> → linear luminance <code>0.2158</code></td>
+</tr>
+<tr class="odd">
+<td>diffuse factor</td>
+<td><code>albedo / π</code></td>
+</tr>
+<tr class="even">
+<td>exposure</td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>π</code> division and the large intensities are not arbitrary: three.js’s physical lighting divides by π, and the original scene compensates with intensities in the tens. The exposure slider then calibrates the <em>luminance that drives the hatch</em>. It does not change the output brightness — the output is the grayscale hatch value — it changes how much ink the lighting produces. At 0.8 the render matches the original’s light pencil look (mean pixel ≈ 247 on a white page).</p>
+<hr>
+</section>
+<section id="morphogenesis-and-the-panel" class="level2">
+<h2 class="anchored" data-anchor-id="morphogenesis-and-the-panel">7. Morphogenesis and the panel</h2>
+<p>The flower is editable while it runs. Every slider in the four shape folders is wired to <code>rebuild ()</code>, which rewrites the vertex buffer; the index buffer and pipelines are untouched.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Folder</th>
+<th>Parameters</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Tige</strong></td>
+<td><code>tigeA</code>, <code>tigeB</code></td>
+<td>stalk radius and flare</td>
+</tr>
+<tr class="even">
+<td><strong>Étamines</strong></td>
+<td><code>etA</code>, <code>etB</code></td>
+<td>filament radius and length</td>
+</tr>
+<tr class="odd">
+<td><strong>Pétales</strong></td>
+<td><code>petA</code>, <code>petB</code>, <code>petC</code>, <code>petD</code>, <code>petK</code></td>
+<td>petal size, lift, lobe depth, curl, lobe count</td>
+</tr>
+<tr class="even">
+<td><strong>Sépales</strong></td>
+<td><code>sepA</code>, <code>sepB</code>, <code>sepC</code>, <code>sepK</code></td>
+<td>sepal equivalents</td>
+</tr>
+<tr class="odd">
+<td><strong>Material</strong></td>
+<td><code>scale</code>, <code>exposure</code>, <code>outline</code></td>
+<td>hatch density, ink amount, outline strength</td>
+</tr>
+<tr class="even">
+<td><strong>Camera</strong></td>
+<td><code>radius</code>, <code>pitch</code>, <code>height</code>, <code>fov</code>, <code>orbit</code></td>
+<td>orbit camera</td>
+</tr>
+</tbody>
+</table>
+<p>Defaults: <code>petD = -0.3</code>, <code>petK = 5</code>, <code>scale = 14</code>, <code>exposure = 0.8</code>, <code>outline = 1</code>, <code>radius = 2.96</code>, <code>pitch = 28.9</code>, <code>fov = 75</code>.</p>
+<p>The camera is the same orbit controller as the ocean demo. Auto-orbit resumes two seconds after the last interaction.</p>
+<p>For scripting, the page exposes two globals:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="bu">window</span><span class="op">.</span><span class="at">flowerParams</span><span class="op">.</span><span class="at">petK</span> <span class="op">=</span> <span class="dv">7</span><span class="op">;</span>   <span class="co">// change a parameter</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="bu">window</span><span class="op">.</span><span class="fu">flowerRebuild</span>()<span class="op">;</span>         <span class="co">// rewrite the vertex buffer</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<hr>
+</section>
+<section id="things-to-try" class="level2">
+<h2 class="anchored" data-anchor-id="things-to-try">8. Things to try</h2>
+<ol type="1">
+<li><strong>Hatch scale</strong> 2 vs 20. At 2 the strokes are huge and the flower reads as patches; at 20 it becomes a fine grey texture.</li>
+<li><strong>Exposure</strong> 0.4 vs 1.6. Lower exposure → more ink everywhere; higher → only the shadowed petals keep strokes. This is the luminance threshold at work, not a brightness control.</li>
+<li><strong>Outline</strong> 0 vs 2. At 0 the silhouette disappears into the hatch; at 2 the ink dominates and the drawing looks like a woodcut.</li>
+<li><strong>Pétales / d</strong> from -0.3 to 1.0: the petals curl down. <strong>k</strong> from 3 to 9: the lobe count changes, and with it the whole silhouette.</li>
+<li>Orbit the flower slowly and watch the hatch: the strokes are anchored to the view, so the drawing is continuously re-rendered rather than glued to the surface.</li>
+<li>Replace <code>assets/noise1.png</code> with another grayscale texture (keep it 256 × 256 or update <code>noiseSize</code>). The stroke character changes completely — the hatch is nothing but thresholded noise.</li>
+<li>Resize the window. The offscreen targets are rebuilt, but the hatch density stays the same because <code>resolution</code> is a constant <code>(1, 1)</code>; put the canvas size there and the strokes would scale with the viewport.</li>
+</ol>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Fable + WebGPU + FShade — demo documentation</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

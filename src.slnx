@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WebGPU/Browser.WebGPU.fsproj" />
+  </Folder>
+  <Folder Name="/demo/">
+    <Project Path="demo/OceanCube.fsproj" />
+    <Project Path="demo/WaterDemo.fsproj" />
+    <Project Path="demo/FlowerDemo.fsproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Samples.fsproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,21 @@
+source https://api.nuget.org/v3/index.json
+
+storage: none
+
+group Build
+  source https://api.nuget.org/v3/index.json
+  nuget Fake.Core.Target
+  nuget Fake.DotNet.Cli
+  nuget Fake.IO.FileSystem
+  nuget Fake.DotNet.Testing.Expecto
+
+group Main
+  source https://api.nuget.org/v3/index.json
+  nuget Fable.Core 3.2.8
+  nuget Fable.Browser.Dom 2.20.0
+  nuget Fable.Browser.Event 1.7.0
+
+group Test
+  source https://api.nuget.org/v3/index.json
+  nuget Expecto ~> 10.2
+  nuget YoloDev.Expecto.TestSdk ~> 0.15
