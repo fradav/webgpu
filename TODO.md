@@ -96,7 +96,7 @@ Open:
 - [x] (poststack) add a fov, bokeh, cellshading effects to poststack
 - [ ] (poststack) add the possibility to reorganize the order of shaders in the ui
 - [ ] (poststack and raytracer) better bouncing physics, not realistic currently
-- [ ] (poststack) I really like the pixelate effect, is it possible to make it like like rough brushstrokes, when several "pixel" are linked together ?
+- [x] (poststack) I really like the pixelate effect, is it possible to make it like like rough brushstrokes, when several "pixel" are linked together ?
 - [ ] (raytracer) add radiosity
 - [x] starry night : stars are not very differentiated, three or two sized points, they should have different halos and size, as they are from different distance, lighting power and light emmiting sphere radius
 
@@ -127,6 +127,14 @@ Open:
   `ocean-cube` from the live demos with the GUI and the macOS automation
   banner removed (screen-region capture starting below the banner);
   `index.qmd` is now a 3-column Quarto grid listing with the seven vignettes.
+- **Poststack brush**: the `pixelate` effect can now chain its cells into
+  rough brush dabs. A smooth value-noise field sets a stroke direction that
+  neighbouring cells share, `brushLength` elongates the cells along it, and a
+  second noise warps both cell coordinates so the stroke sides are wavy and the
+  ends ragged; a per-cell hash jitters the sample along the stroke. `brush = 0`
+  reduces exactly to the old square pixelate. Three new sliders (brush strokes,
+  stroke length, stroke roughness) and three `Post` fields (UBO 88 → 104
+  bytes).
 - **Star-to-star differentiation**: the core stays a sub-pixel point for every
   star (σ 0.30–0.39 device px); a hash-based physical-radius class and the
   brightness set a two-scale halo — a compact inner glow (σ 0.4–3 px, amplitude

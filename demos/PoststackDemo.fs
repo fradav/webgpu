@@ -540,6 +540,9 @@ let init () = task {
         guiParams?reorder <- false
         guiParams?magnify <- false
         guiParams?pixelSize <- 32.0
+        guiParams?brush <- 1.0
+        guiParams?brushLength <- 4.0
+        guiParams?brushRough <- 0.5
         guiParams?bloomThreshold <- 0.3
         guiParams?bloomIntensity <- 0.8
         guiParams?saturation <- 1.1
@@ -581,6 +584,9 @@ let init () = task {
 
         let fx = addFolder gui "effects"
         addSlider fx guiParams "pixelSize" 1. 64. 1. |> named "pixelate cells" |> ignore
+        addSlider fx guiParams "brush" 0. 1. 0.01 |> named "brush strokes" |> ignore
+        addSlider fx guiParams "brushLength" 1. 8. 0.1 |> named "stroke length (cells)" |> ignore
+        addSlider fx guiParams "brushRough" 0. 1. 0.01 |> named "stroke roughness" |> ignore
         addSlider fx guiParams "bloomThreshold" 0. 2. 0.01 |> named "bloom threshold" |> ignore
         addSlider fx guiParams "bloomIntensity" 0. 2. 0.01 |> named "bloom intensity" |> ignore
         addSlider fx guiParams "saturation" 0. 2. 0.01 |> named "saturation" |> ignore
@@ -735,6 +741,9 @@ let init () = task {
             let fusedIndex = order * 13 + chain
 
             let pixelSize : float = guiParams?pixelSize
+            let brush : float = guiParams?brush
+            let brushLength : float = guiParams?brushLength
+            let brushRough : float = guiParams?brushRough
             let bloomThreshold : float = guiParams?bloomThreshold
             let bloomIntensity : float = guiParams?bloomIntensity
             let saturation : float = guiParams?saturation
@@ -792,6 +801,9 @@ let init () = task {
                 | Some buf, Some data ->
                     let f = pass.fields
                     setFieldOpt data f "pixelSize" (float32 pixelSize)
+                    setFieldOpt data f "brush" (float32 brush)
+                    setFieldOpt data f "brushLength" (float32 brushLength)
+                    setFieldOpt data f "brushRough" (float32 brushRough)
                     setFieldOpt data f "bloomThreshold" (float32 bloomThreshold)
                     setFieldOpt data f "bloomIntensity" (float32 bloomIntensity)
                     setFieldOpt data f "saturation" (float32 saturation)

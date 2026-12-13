@@ -77,7 +77,7 @@ type Pixel =
 
 | # | Effect | Kind | What it does |
 |---|--------|------|--------------|
-| 1 | `pixelate` | spatial | quantises UV and resamples the input |
+| 1 | `pixelate` | spatial | quantises UV and resamples the input; cells can chain into brush dabs |
 | 2 | `bloom` | spatial | 9-tap bright-pass blur added to the current colour |
 | 3 | `fov` | spatial | barrel/lens warp of the UV, added as a local difference |
 | 4 | `bokeh` | spatial | 12-tap bright-weighted disc blur, added as a local difference |
@@ -104,6 +104,26 @@ let rack =
         // ...
     ]
 ```
+
+The first effect doubles as the brush. A smooth value-noise field gives each
+region a stroke direction; `brushLength` elongates the cells along it, and a
+second noise warps both cell coordinates, so the stroke sides are wavy and the
+ends ragged:
+
+```fsharp
+let ang = brush * 6.2831853f * vnoise2 (p * 0.16f)
+let dir = V2f(cos ang, sin ang)
+let elong = 1.0f + brush * (max 1.0f uniform.brushLength - 1.0f)
+let ct = Fun.Floor((Vec.dot p dir + ends * 1.5f) / elong)
+let cs = Fun.Floor(Vec.dot p (V2f(-dir.Y, dir.X)) + side * 2.0f)
+let centre = dir * ((ct + 0.5f + jitter) * elong) + perp * (cs + 0.5f)
+```
+
+Neighbouring cells share the direction, so their dabs chain into one stroke,
+and a per-cell hash shifts each sample slightly along the stroke so the dabs
+differ. At `brush = 0` the angle is zero, the cells are square and the effect
+reduces exactly to the plain pixelate; the three sliders (strokes, length,
+roughness) make the look tunable live.
 
 One subtlety matters for the fused chain: the spatial effects must not replace
 the current colour with the source. `chroma` computes the channel offsets
@@ -157,7 +177,7 @@ constant-folds the chain: `poststack-0-0` is just a texture sample, and a
 prefix only contains the `Post` fields its effects actually read.
 
 That folding is visible in the demo. Chain length 2 has a 24-byte `Post`
-buffer (pixelate + bloom); chain length 12 has the full 88 bytes. The byte-map
+buffer (pixelate + bloom); chain length 12 has the full 104 bytes. The byte-map
 panel on the right is rebuilt from the reflected layout of the selected
 variant.
 
@@ -312,7 +332,7 @@ turn it on to see them dissolve.
 | **bloom before pixelate** | swap the first two rack entries |
 | **4× zoom (banding)** | CSS magnification with pixelated filtering |
 | **pause** | freeze the shader clock (the camera still responds) |
-| **effects** | per-effect sliders (pixel size, bloom, fov, bokeh, grade, tone map, cell shading, aberration, scanlines, vignette, grain, dither) |
+| **effects** | per-effect sliders (pixel size, brush strokes / length / roughness, bloom, fov, bokeh, grade, tone map, cell shading, aberration, scanlines, vignette, grain, dither) |
 | **ray tracer** | bounces, light direction, sphere speed, render scale |
 
 The camera controls are the same as the ray-tracer page: drag to orbit,

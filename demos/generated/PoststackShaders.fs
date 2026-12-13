@@ -72,6 +72,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
         { name = "poststack-0-1"
           code = """
 struct PostData {
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     pixelSize: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
@@ -97,6 +100,17 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -109,7 +123,16 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
+    output.Colors = textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
     return output;
 }
 
@@ -119,7 +142,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 4, [ ("pixelSize", 0) ]
+                "Post", 0, 0, 16, [ ("brush", 0); ("brushLength", 4); ("brushRough", 8); ("pixelSize", 12) ]
             ]
           textures =
             [
@@ -134,6 +157,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     pixelSize: f32,
     texelSize: vec2<f32>,
 };
@@ -160,6 +186,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -170,6 +200,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -184,8 +221,17 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
+    output.Colors = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
     return output;
 }
 
@@ -195,7 +241,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 24, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("pixelSize", 8); ("texelSize", 16) ]
+                "Post", 0, 0, 32, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("brush", 8); ("brushLength", 12); ("brushRough", 16); ("pixelSize", 20); ("texelSize", 24) ]
             ]
           textures =
             [
@@ -210,6 +256,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     fovWarp: f32,
     pixelSize: f32,
     texelSize: vec2<f32>,
@@ -237,6 +286,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -247,6 +300,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -261,10 +321,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    output.Colors = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    output.Colors = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     return output;
 }
 
@@ -274,7 +343,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 24, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("fovWarp", 8); ("pixelSize", 12); ("texelSize", 16) ]
+                "Post", 0, 0, 40, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("brush", 8); ("brushLength", 12); ("brushRough", 16); ("fovWarp", 20); ("pixelSize", 24); ("texelSize", 32) ]
             ]
           textures =
             [
@@ -291,6 +360,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     fovWarp: f32,
     pixelSize: f32,
     texelSize: vec2<f32>,
@@ -318,6 +390,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -328,6 +404,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -342,10 +425,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -365,7 +457,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 32, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("fovWarp", 16); ("pixelSize", 20); ("texelSize", 24) ]
+                "Post", 0, 0, 48, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("brush", 16); ("brushLength", 20); ("brushRough", 24); ("fovWarp", 28); ("pixelSize", 32); ("texelSize", 40) ]
             ]
           textures =
             [
@@ -382,6 +474,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     contrast: f32,
     fovWarp: f32,
     pixelSize: f32,
@@ -411,6 +506,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -421,6 +520,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -435,10 +541,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -459,7 +574,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 40, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("contrast", 16); ("fovWarp", 20); ("pixelSize", 24); ("saturation", 28); ("texelSize", 32) ]
+                "Post", 0, 0, 56, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("brush", 16); ("brushLength", 20); ("brushRough", 24); ("contrast", 28); ("fovWarp", 32); ("pixelSize", 36); ("saturation", 40); ("texelSize", 48) ]
             ]
           textures =
             [
@@ -476,6 +591,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     contrast: f32,
     exposure: f32,
     fovWarp: f32,
@@ -506,6 +624,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -516,6 +638,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -530,10 +659,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -557,7 +695,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 48, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("contrast", 16); ("exposure", 20); ("fovWarp", 24); ("pixelSize", 28); ("saturation", 32); ("texelSize", 40) ]
+                "Post", 0, 0, 56, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("brush", 16); ("brushLength", 20); ("brushRough", 24); ("contrast", 28); ("exposure", 32); ("fovWarp", 36); ("pixelSize", 40); ("saturation", 44); ("texelSize", 48) ]
             ]
           textures =
             [
@@ -574,6 +712,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -607,6 +748,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -617,6 +762,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -631,10 +783,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -664,7 +825,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 56, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("cellBands", 16); ("cellEdge", 20); ("cellOutline", 24); ("contrast", 28); ("exposure", 32); ("fovWarp", 36); ("pixelSize", 40); ("saturation", 44); ("texelSize", 48) ]
+                "Post", 0, 0, 72, [ ("bloomIntensity", 0); ("bloomThreshold", 4); ("bokehHighlights", 8); ("bokehRadius", 12); ("brush", 16); ("brushLength", 20); ("brushRough", 24); ("cellBands", 28); ("cellEdge", 32); ("cellOutline", 36); ("contrast", 40); ("exposure", 44); ("fovWarp", 48); ("pixelSize", 52); ("saturation", 56); ("texelSize", 64) ]
             ]
           textures =
             [
@@ -682,6 +843,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -715,6 +879,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -725,6 +893,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -739,10 +914,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -775,7 +959,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 64, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("cellBands", 20); ("cellEdge", 24); ("cellOutline", 28); ("contrast", 32); ("exposure", 36); ("fovWarp", 40); ("pixelSize", 44); ("saturation", 48); ("texelSize", 56) ]
+                "Post", 0, 0, 72, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("brush", 20); ("brushLength", 24); ("brushRough", 28); ("cellBands", 32); ("cellEdge", 36); ("cellOutline", 40); ("contrast", 44); ("exposure", 48); ("fovWarp", 52); ("pixelSize", 56); ("saturation", 60); ("texelSize", 64) ]
             ]
           textures =
             [
@@ -793,6 +977,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -828,6 +1015,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -838,6 +1029,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -852,10 +1050,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -888,7 +1095,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 72, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("cellBands", 20); ("cellEdge", 24); ("cellOutline", 28); ("contrast", 32); ("exposure", 36); ("fovWarp", 40); ("pixelSize", 44); ("resolution", 48); ("saturation", 56); ("scanline", 60); ("texelSize", 64) ]
+                "Post", 0, 0, 88, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("brush", 20); ("brushLength", 24); ("brushRough", 28); ("cellBands", 32); ("cellEdge", 36); ("cellOutline", 40); ("contrast", 44); ("exposure", 48); ("fovWarp", 52); ("pixelSize", 56); ("resolution", 64); ("saturation", 72); ("scanline", 76); ("texelSize", 80) ]
             ]
           textures =
             [
@@ -906,6 +1113,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -942,6 +1152,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -952,6 +1166,13 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     } else {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -966,10 +1187,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1003,7 +1233,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 80, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("cellBands", 20); ("cellEdge", 24); ("cellOutline", 28); ("contrast", 32); ("exposure", 36); ("fovWarp", 40); ("pixelSize", 44); ("resolution", 48); ("saturation", 56); ("scanline", 60); ("texelSize", 64); ("vignette", 72) ]
+                "Post", 0, 0, 96, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("brush", 20); ("brushLength", 24); ("brushRough", 28); ("cellBands", 32); ("cellEdge", 36); ("cellOutline", 40); ("contrast", 44); ("exposure", 48); ("fovWarp", 52); ("pixelSize", 56); ("resolution", 64); ("saturation", 72); ("scanline", 76); ("texelSize", 80); ("vignette", 88) ]
             ]
           textures =
             [
@@ -1021,6 +1251,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -1059,6 +1292,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -1071,8 +1308,11 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     }
 }
 
-fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
-    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -1087,10 +1327,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1124,7 +1373,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 88, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("cellBands", 20); ("cellEdge", 24); ("cellOutline", 28); ("contrast", 32); ("exposure", 36); ("fovWarp", 40); ("grain", 44); ("pixelSize", 48); ("resolution", 56); ("saturation", 64); ("scanline", 68); ("texelSize", 72); ("time", 80); ("vignette", 84) ]
+                "Post", 0, 0, 96, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("brush", 20); ("brushLength", 24); ("brushRough", 28); ("cellBands", 32); ("cellEdge", 36); ("cellOutline", 40); ("contrast", 44); ("exposure", 48); ("fovWarp", 52); ("grain", 56); ("pixelSize", 60); ("resolution", 64); ("saturation", 72); ("scanline", 76); ("texelSize", 80); ("time", 88); ("vignette", 92) ]
             ]
           textures =
             [
@@ -1142,6 +1391,9 @@ struct PostData {
     bloomThreshold: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -1181,6 +1433,10 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
@@ -1193,8 +1449,11 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     }
 }
 
-fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
-    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -1209,10 +1468,19 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1248,7 +1516,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 88, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("cellBands", 20); ("cellEdge", 24); ("cellOutline", 28); ("contrast", 32); ("dither", 36); ("exposure", 40); ("fovWarp", 44); ("grain", 48); ("pixelSize", 52); ("resolution", 56); ("saturation", 64); ("scanline", 68); ("texelSize", 72); ("time", 80); ("vignette", 84) ]
+                "Post", 0, 0, 104, [ ("aberration", 0); ("bloomIntensity", 4); ("bloomThreshold", 8); ("bokehHighlights", 12); ("bokehRadius", 16); ("brush", 20); ("brushLength", 24); ("brushRough", 28); ("cellBands", 32); ("cellEdge", 36); ("cellOutline", 40); ("contrast", 44); ("dither", 48); ("exposure", 52); ("fovWarp", 56); ("grain", 60); ("pixelSize", 64); ("resolution", 72); ("saturation", 80); ("scanline", 84); ("texelSize", 88); ("time", 96); ("vignette", 100) ]
             ]
           textures =
             [
@@ -1388,6 +1656,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
         { name = "poststack-1-2"
           code = """
 struct PostData {
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     pixelSize: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
@@ -1413,6 +1684,17 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1425,7 +1707,16 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
+    output.Colors = textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
     return output;
 }
 
@@ -1435,7 +1726,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 4, [ ("pixelSize", 0) ]
+                "Post", 0, 0, 16, [ ("brush", 0); ("brushLength", 4); ("brushRough", 8); ("pixelSize", 12) ]
             ]
           textures =
             [
@@ -1448,6 +1739,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
         { name = "poststack-1-3"
           code = """
 struct PostData {
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     fovWarp: f32,
     pixelSize: f32,
 };
@@ -1474,6 +1768,17 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1486,9 +1791,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    output.Colors = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     return output;
 }
 
@@ -1498,7 +1812,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 8, [ ("fovWarp", 0); ("pixelSize", 4) ]
+                "Post", 0, 0, 20, [ ("brush", 0); ("brushLength", 4); ("brushRough", 8); ("fovWarp", 12); ("pixelSize", 16) ]
             ]
           textures =
             [
@@ -1513,6 +1827,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     fovWarp: f32,
     pixelSize: f32,
     texelSize: vec2<f32>,
@@ -1540,8 +1857,19 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -1556,9 +1884,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1578,7 +1915,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 24, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("fovWarp", 8); ("pixelSize", 12); ("texelSize", 16) ]
+                "Post", 0, 0, 40, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("brush", 8); ("brushLength", 12); ("brushRough", 16); ("fovWarp", 20); ("pixelSize", 24); ("texelSize", 32) ]
             ]
           textures =
             [
@@ -1593,6 +1930,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     contrast: f32,
     fovWarp: f32,
     pixelSize: f32,
@@ -1622,8 +1962,19 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -1638,9 +1989,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1661,7 +2021,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 32, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("contrast", 8); ("fovWarp", 12); ("pixelSize", 16); ("saturation", 20); ("texelSize", 24) ]
+                "Post", 0, 0, 48, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("brush", 8); ("brushLength", 12); ("brushRough", 16); ("contrast", 20); ("fovWarp", 24); ("pixelSize", 28); ("saturation", 32); ("texelSize", 40) ]
             ]
           textures =
             [
@@ -1676,6 +2036,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     contrast: f32,
     exposure: f32,
     fovWarp: f32,
@@ -1706,8 +2069,19 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -1722,9 +2096,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1748,7 +2131,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 40, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("contrast", 8); ("exposure", 12); ("fovWarp", 16); ("pixelSize", 20); ("saturation", 24); ("texelSize", 32) ]
+                "Post", 0, 0, 48, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("brush", 8); ("brushLength", 12); ("brushRough", 16); ("contrast", 20); ("exposure", 24); ("fovWarp", 28); ("pixelSize", 32); ("saturation", 36); ("texelSize", 40) ]
             ]
           textures =
             [
@@ -1763,6 +2146,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -1796,8 +2182,19 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -1812,9 +2209,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1844,7 +2250,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 48, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("cellBands", 8); ("cellEdge", 12); ("cellOutline", 16); ("contrast", 20); ("exposure", 24); ("fovWarp", 28); ("pixelSize", 32); ("saturation", 36); ("texelSize", 40) ]
+                "Post", 0, 0, 64, [ ("bokehHighlights", 0); ("bokehRadius", 4); ("brush", 8); ("brushLength", 12); ("brushRough", 16); ("cellBands", 20); ("cellEdge", 24); ("cellOutline", 28); ("contrast", 32); ("exposure", 36); ("fovWarp", 40); ("pixelSize", 44); ("saturation", 48); ("texelSize", 56) ]
             ]
           textures =
             [
@@ -1860,6 +2266,9 @@ struct PostData {
     aberration: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -1893,8 +2302,19 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -1909,9 +2329,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -1944,7 +2373,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 56, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("cellBands", 12); ("cellEdge", 16); ("cellOutline", 20); ("contrast", 24); ("exposure", 28); ("fovWarp", 32); ("pixelSize", 36); ("saturation", 40); ("texelSize", 48) ]
+                "Post", 0, 0, 64, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("brush", 12); ("brushLength", 16); ("brushRough", 20); ("cellBands", 24); ("cellEdge", 28); ("cellOutline", 32); ("contrast", 36); ("exposure", 40); ("fovWarp", 44); ("pixelSize", 48); ("saturation", 52); ("texelSize", 56) ]
             ]
           textures =
             [
@@ -1960,6 +2389,9 @@ struct PostData {
     aberration: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -1995,8 +2427,19 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -2011,9 +2454,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -2046,7 +2498,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 64, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("cellBands", 12); ("cellEdge", 16); ("cellOutline", 20); ("contrast", 24); ("exposure", 28); ("fovWarp", 32); ("pixelSize", 36); ("resolution", 40); ("saturation", 48); ("scanline", 52); ("texelSize", 56) ]
+                "Post", 0, 0, 80, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("brush", 12); ("brushLength", 16); ("brushRough", 20); ("cellBands", 24); ("cellEdge", 28); ("cellOutline", 32); ("contrast", 36); ("exposure", 40); ("fovWarp", 44); ("pixelSize", 48); ("resolution", 56); ("saturation", 64); ("scanline", 68); ("texelSize", 72) ]
             ]
           textures =
             [
@@ -2062,6 +2514,9 @@ struct PostData {
     aberration: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -2098,8 +2553,19 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
 struct fs_main_input {
@@ -2114,9 +2580,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -2150,7 +2625,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 72, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("cellBands", 12); ("cellEdge", 16); ("cellOutline", 20); ("contrast", 24); ("exposure", 28); ("fovWarp", 32); ("pixelSize", 36); ("resolution", 40); ("saturation", 48); ("scanline", 52); ("texelSize", 56); ("vignette", 64) ]
+                "Post", 0, 0, 88, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("brush", 12); ("brushLength", 16); ("brushRough", 20); ("cellBands", 24); ("cellEdge", 28); ("cellOutline", 32); ("contrast", 36); ("exposure", 40); ("fovWarp", 44); ("pixelSize", 48); ("resolution", 56); ("saturation", 64); ("scanline", 68); ("texelSize", 72); ("vignette", 80) ]
             ]
           textures =
             [
@@ -2166,6 +2641,9 @@ struct PostData {
     aberration: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -2212,6 +2690,13 @@ fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
 
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2224,9 +2709,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -2260,7 +2754,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 80, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("cellBands", 12); ("cellEdge", 16); ("cellOutline", 20); ("contrast", 24); ("exposure", 28); ("fovWarp", 32); ("grain", 36); ("pixelSize", 40); ("resolution", 48); ("saturation", 56); ("scanline", 60); ("texelSize", 64); ("time", 72); ("vignette", 76) ]
+                "Post", 0, 0, 88, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("brush", 12); ("brushLength", 16); ("brushRough", 20); ("cellBands", 24); ("cellEdge", 28); ("cellOutline", 32); ("contrast", 36); ("exposure", 40); ("fovWarp", 44); ("grain", 48); ("pixelSize", 52); ("resolution", 56); ("saturation", 64); ("scanline", 68); ("texelSize", 72); ("time", 80); ("vignette", 84) ]
             ]
           textures =
             [
@@ -2276,6 +2770,9 @@ struct PostData {
     aberration: f32,
     bokehHighlights: f32,
     bokehRadius: f32,
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     cellBands: f32,
     cellEdge: f32,
     cellOutline: f32,
@@ -2323,6 +2820,13 @@ fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
 }
 
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2335,9 +2839,18 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
@@ -2373,7 +2886,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 80, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("cellBands", 12); ("cellEdge", 16); ("cellOutline", 20); ("contrast", 24); ("dither", 28); ("exposure", 32); ("fovWarp", 36); ("grain", 40); ("pixelSize", 44); ("resolution", 48); ("saturation", 56); ("scanline", 60); ("texelSize", 64); ("time", 72); ("vignette", 76) ]
+                "Post", 0, 0, 96, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("brush", 12); ("brushLength", 16); ("brushRough", 20); ("cellBands", 24); ("cellEdge", 28); ("cellOutline", 32); ("contrast", 36); ("dither", 40); ("exposure", 44); ("fovWarp", 48); ("grain", 52); ("pixelSize", 56); ("resolution", 64); ("saturation", 72); ("scanline", 76); ("texelSize", 80); ("time", 88); ("vignette", 92) ]
             ]
           textures =
             [
@@ -2391,6 +2904,9 @@ let effects : Variant[] =
         { name = "post-effect-pixelate"
           code = """
 struct PostData {
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
     pixelSize: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
@@ -2416,6 +2932,17 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     return output;
 }
 
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
+
+fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 {
+    var i: vec2<f32> = floor(p);
+    var f: vec2<f32> = (p - i);
+    var w: vec2<f32> = ((f * f) * (vec2<f32>(3.0, 3.0) - (2.0 * f)));
+    return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2428,7 +2955,16 @@ struct fs_main_output {
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, ((floor((input.UV * n)) + 0.5) / n), 0.0);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (input.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
+    output.Colors = textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
     return output;
 }
 
@@ -2438,7 +2974,7 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
           fragmentEntry = "fs_main"
           uniforms =
             [
-                "Post", 0, 0, 4, [ ("pixelSize", 0) ]
+                "Post", 0, 0, 16, [ ("brush", 0); ("brushLength", 4); ("brushRough", 8); ("pixelSize", 12) ]
             ]
           textures =
             [

@@ -25,6 +25,9 @@ module Poststack =
 
     type UniformScope with
         member x.pixelSize : float32 = uniform?Post?pixelSize
+        member x.brush : float32 = uniform?Post?brush
+        member x.brushLength : float32 = uniform?Post?brushLength
+        member x.brushRough : float32 = uniform?Post?brushRough
         member x.bloomThreshold : float32 = uniform?Post?bloomThreshold
         member x.bloomIntensity : float32 = uniform?Post?bloomIntensity
         member x.saturation : float32 = uniform?Post?saturation
@@ -105,19 +108,58 @@ module Poststack =
     let private hash2 (p : V2f) =
         Fun.Frac(sin (Vec.dot p (V2f(12.9898f, 78.233f))) * 43758.5453f)
 
+    /// Bilinear value noise, used for the brush direction field and for the
+    /// rough cell boundaries.
+    [<ReflectedDefinition>]
+    let private vnoise2 (p : V2f) =
+        let i = Fun.Floor p
+        let f = p - i
+        let w = f * f * (V2f(3.0f) - 2.0f * f)
+        let n00 = hash2 i
+        let n10 = hash2 (i + V2f(1.0f, 0.0f))
+        let n01 = hash2 (i + V2f(0.0f, 1.0f))
+        let n11 = hash2 (i + V2f(1.0f, 1.0f))
+        let x0 = Fun.Lerp(w.X, n00, n10)
+        let x1 = Fun.Lerp(w.X, n01, n11)
+        Fun.Lerp(w.Y, x0, x1)
+
     [<ReflectedDefinition>]
     let private bright (threshold : float32) (c : V4f) =
         if luma c.XYZ > threshold then c else V4f.Zero
 
     // ------------------------------------------------------------------
-    // 1. Pixelate — spatial
+    // 1. Pixelate / brush — spatial
     // ------------------------------------------------------------------
 
     let pixelate (v : Pixel) =
         fragment {
             let n = max 1.0f uniform.pixelSize
-            let q = (Fun.Floor(v.uv * n) + 0.5f) / n
-            return { color = input.SampleLevel(q, 0.0f); uv = v.uv }
+            let brush = clamp 0.0f 1.0f uniform.brush
+            let p = v.uv * n
+            // Stroke direction from a smooth noise field: neighbouring cells
+            // share it, so their dabs chain into one stroke. At brush = 0 the
+            // angle is zero, the cells stay square and the effect reduces
+            // exactly to the plain pixelate.
+            let ang = brush * 6.2831853f * vnoise2 (p * 0.16f)
+            let dir = V2f(cos ang, sin ang)
+            let perp = V2f(-dir.Y, dir.X)
+            // Cells are elongated along the stroke by `brushLength`.
+            let elong = 1.0f + brush * (max 1.0f uniform.brushLength - 1.0f)
+            // Wavy stroke sides and ragged ends: warp both cell coordinates
+            // with higher-frequency noise before quantising.
+            let rough = brush * uniform.brushRough
+            let side = rough * (vnoise2 (p * 0.6f) - 0.5f)
+            let ends = rough * (vnoise2 (p * 0.5f + V2f(17.0f, 31.0f)) - 0.5f)
+            let t = Vec.dot p dir + ends * 1.5f
+            let s = Vec.dot p perp + side * 2.0f
+            let ct = Fun.Floor(t / elong)
+            let cs = Fun.Floor s
+            // Per-cell jitter along the stroke, so dabs of one stroke differ.
+            let j = hash2 (V2f(ct, cs)) - 0.5f
+            let centre =
+                dir * ((ct + 0.5f + j * brush * 0.35f) * elong)
+                + perp * (cs + 0.5f)
+            return { color = input.SampleLevel(centre / n, 0.0f); uv = v.uv }
         }
 
     // ------------------------------------------------------------------
