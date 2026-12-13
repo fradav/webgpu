@@ -26,7 +26,7 @@ open Microsoft.FSharp.Collections
 // lil-gui
 // ---------------------------------------------------------------------------
 
-[<Import("default", "./vendor/lil-gui.esm.js")>]
+[<Import("default", "lil-gui")>]
 let private LilGui : obj = jsNative
 
 [<Emit("new $0({ title: $1 })")>]

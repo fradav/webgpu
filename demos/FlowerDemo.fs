@@ -31,7 +31,7 @@ let thickness = 0.0012
 // lil-gui binding (minimal surface, as in the other demos)
 // ---------------------------------------------------------------------------
 
-[<Import("default", "./vendor/lil-gui.esm.js")>]
+[<Import("default", "lil-gui")>]
 let private LilGui : obj = jsNative
 
 [<Emit("new $0({ title: $1 })")>]

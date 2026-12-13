@@ -33,7 +33,7 @@ let gridN = 96
 // lil-gui binding (vendored ESM build; no Fable binding exists upstream)
 // ---------------------------------------------------------------------------
 
-[<Import("default", "./vendor/lil-gui.esm.js")>]
+[<Import("default", "lil-gui")>]
 let private LilGui : obj = jsNative
 
 [<Emit("new $0({ title: $1 })")>]

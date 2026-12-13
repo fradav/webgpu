@@ -3,13 +3,6 @@
 module LSystemShader
 
 let code = """
-struct ShaderGen_LSystem_Bounds {
-    minX: f32,
-    maxX: f32,
-    minY: f32,
-    maxY: f32,
-};
-
 struct ShaderGen_LSystem_AnimSegment {
     ax: f32,
     ay: f32,
@@ -17,6 +10,13 @@ struct ShaderGen_LSystem_AnimSegment {
     by: f32,
     depth: f32,
     order: f32,
+};
+
+struct ShaderGen_LSystem_Bounds {
+    minX: f32,
+    maxX: f32,
+    minY: f32,
+    maxY: f32,
 };
 
 struct ParamsData {

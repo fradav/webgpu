@@ -3,13 +3,11 @@
 module LSystemBuildShader
 
 let code = """
-struct ShaderGen_LSystem_StackEntry {
-    px: f32,
-    py: f32,
-    angle: f32,
-    parent: i32,
-    parentAngle: f32,
-    depth: f32,
+struct ShaderGen_LSystem_Bounds {
+    minX: f32,
+    maxX: f32,
+    minY: f32,
+    maxY: f32,
 };
 
 struct ShaderGen_LSystem_Segment {
@@ -25,11 +23,13 @@ struct ShaderGen_LSystem_Segment {
     chain: i32,
 };
 
-struct ShaderGen_LSystem_Bounds {
-    minX: f32,
-    maxX: f32,
-    minY: f32,
-    maxY: f32,
+struct ShaderGen_LSystem_StackEntry {
+    px: f32,
+    py: f32,
+    angle: f32,
+    parent: i32,
+    parentAngle: f32,
+    depth: f32,
 };
 
 struct ParamsData {

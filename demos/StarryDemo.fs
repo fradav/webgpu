@@ -62,7 +62,7 @@ let displayGain = 4.0e4
 // surface we need: construct, add slider/toggle, name, folder.
 // ---------------------------------------------------------------------------
 
-[<Import("default", "./vendor/lil-gui.esm.js")>]
+[<Import("default", "lil-gui")>]
 let private LilGui : obj = jsNative
 
 [<Emit("new $0({ title: $1 })")>]
