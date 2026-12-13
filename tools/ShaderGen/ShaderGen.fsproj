@@ -16,6 +16,10 @@
     <Compile Include="Lines.fs" />
     <Compile Include="Normal.fs" />
     <Compile Include="Post.fs" />
+    <Compile Include="LSystem.fs" />
+    <Compile Include="Raytrace.fs" />
+    <Compile Include="Starry.fs" />
+    <Compile Include="Poststack.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
   <!-- FShade.WGSL reference lives in an import so Paket does not follow it. -->

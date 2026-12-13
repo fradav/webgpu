@@ -34,17 +34,8 @@ jobs:
           dotnet tool restore
           dotnet paket restore
 
-      - name: Build demos and docs
+      - name: Build site
         run: ./build.sh
-
-      - name: Stage site
-        run: |
-          mkdir -p _site
-          cp index.html _site/
-          cp -R demo _site/demo
-          mkdir -p _site/tools
-          cp -R tools/ShaderGen _site/tools/ShaderGen
-          find _site -type d \( -name bin -o -name obj -o -name .quarto \) -prune -exec rm -rf {} +
 
       - uses: actions/configure-pages@v5
 

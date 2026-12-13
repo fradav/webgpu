@@ -3,7 +3,7 @@ namespace ShaderGen
 open Aardvark.Base
 open FShade
 
-/// F# port of the hand-written WGSL interior shader from `demo/OceanCube.fs`
+/// F# port of the hand-written WGSL interior shader from `demos/OceanCube.fs`
 /// (seabed + far walls: absorption, caustics, sand/stone). The math is kept
 /// expression-for-expression so the generated shader renders identically.
 module Interior =

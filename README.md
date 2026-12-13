@@ -103,57 +103,82 @@ package list in `build.fsx` (after `WebGL`).
 
 ## Demos
 
-Three WebGPU demos live in `demo/` and are served statically from the repository
-root (the docs link into `tools/`, so the root must be the server root). The
-built site is also deployed to GitHub Pages:
+Seven WebGPU demos live in `demos/`. `./build.sh` assembles the complete site
+into `_site/`: the Quarto docs at the root and the demos under `demos/`. The
+same site is deployed to GitHub Pages:
 
 **<https://fradav.github.io/webgpu/>**
 
 ```shell
-python3 -m http.server 8123
-# http://localhost:8123/demo/index.html       waterfall
-# http://localhost:8123/demo/ocean.html       ocean cube
-# http://localhost:8123/demo/flower.html      flower
-# http://localhost:8123/demo/docs/index.html  documentation
+./build.sh
+python3 -m http.server 8123 -d _site
+# http://localhost:8123/                     documentation
+# http://localhost:8123/demos/index.html     waterfall
+# http://localhost:8123/demos/ocean.html     ocean cube
+# http://localhost:8123/demos/flower.html    flower
+# http://localhost:8123/demos/lsystem.html   L-system tree (GPU compute)
+# http://localhost:8123/demos/raytrace.html  ray tracer (GPU compute)
+# http://localhost:8123/demos/starry.html    starry night (fractal sky)
+# http://localhost:8123/demos/poststack.html  poststack (HDR effects rack)
+```
+
+Or use the Quarto preview server (it serves `_site/`):
+
+```shell
+quarto preview demos/docs --port 8896
 ```
 
 Each demo has a didactic write-up explaining the scene and every shader it uses:
 
 | Demo | Documentation |
 |------|---------------|
-| Waterfall — raw WGSL and GPU physics | [`demo/docs/01-waterfall.html`](demo/docs/01-waterfall.html) |
-| Ocean cube — shaders as F# quotations | [`demo/docs/02-ocean-cube.html`](demo/docs/02-ocean-cube.html) |
-| Flower — procedural hatch and post-processing | [`demo/docs/03-flower.html`](demo/docs/03-flower.html) |
+| Waterfall — raw WGSL and GPU physics | [live](https://fradav.github.io/webgpu/01-waterfall.html) · [source](demos/docs/01-waterfall.qmd) |
+| Ocean cube — shaders as F# quotations | [live](https://fradav.github.io/webgpu/02-ocean-cube.html) · [source](demos/docs/02-ocean-cube.qmd) |
+| Flower — procedural hatch and post-processing | [live](https://fradav.github.io/webgpu/03-flower.html) · [source](demos/docs/03-flower.qmd) |
+| L-system tree — grammar expanded and animated on the GPU | [live](https://fradav.github.io/webgpu/04-lsystem.html) · [source](demos/docs/04-lsystem.qmd) |
+| Ray tracer — software ray tracing in a compute shader | [live](https://fradav.github.io/webgpu/05-raytrace.html) · [source](demos/docs/05-raytrace.qmd) |
+| Starry night — a Nottale-inspired fractal sky | [live](https://fradav.github.io/webgpu/06-starry.html) · [source](demos/docs/06-starry.qmd) |
+| Poststack — an HDR effects rack over the ray tracer | [live](https://fradav.github.io/webgpu/07-poststack.html) · [source](demos/docs/07-poststack.qmd) |
 
-Only the waterfall demo keeps hand-written WGSL; the ocean cube and the flower
-generate every shader from F# with FShade (`tools/ShaderGen`).
+Only the waterfall demo keeps hand-written WGSL; **every other demo generates
+every shader from F# with FShade** (`tools/ShaderGen`), including the two
+compute-driven demos: the L-system expands its grammar and runs its turtle in
+compute shaders, and the ray tracer traces one ray per pixel in a compute
+shader. The poststack demo goes further: its twelve effects are written once and
+composed both into a single `Effect.compose`-fused shader and into a hand-rolled
+ping-pong chain, so the two strategies can be compared on the same source.
+
+**The waterfall is intentionally excluded from the FShade conversion.** Its
+hand-written WGSL is the reference the generated shaders are checked against;
+do not replace it with FShade output.
+
+An F#-first WebGPU course chapter — live Fable cells and FShade-generated
+vertex, fragment and compute shaders for the Game of Life — lives in the
+`quarto-engines` workspace at `fable-engine/fable/webgpu.qmd`.
 
 The docs are meant to be read in order and share a short WebGPU primer and glossary
-in [`demo/docs/index.html`](demo/docs/index.html). Their sources are Quarto
-(`demo/docs/*.qmd`); re-render them with:
-
-```shell
-quarto render demo/docs
-```
+in [`_site/index.html`](_site/index.html) after a build (or the [live site](https://fradav.github.io/webgpu/)).
+Their sources are Quarto (`demos/docs/*.qmd`); `./build.sh` renders them into
+`_site/`, and `quarto preview demos/docs --port 8896` serves the same tree.
 
 ## Building from source
 
 The repo uses a [FAKE](https://fake.build/) build, with Paket for build-time
 dependencies. The shader sources in `tools/ShaderGen` (F#, via `FShade.WGSL`)
-are compiled as a **pre-step** that regenerates `demo/generated/*.fs` and
-`demo/js/shaders/*.wgsl` before the demo is compiled and transpiled.
+are compiled as a **pre-step** that regenerates `demos/generated/*.fs` and
+`_site/demos/js/shaders/*.wgsl` before the demo is compiled and transpiled.
 
 ```shell
 ./build.sh                 # ShaderGen -> BuildRelease -> Fable -> Demo + Docs
 ./build.sh -t ShaderGen    # regenerate the shaders only
-./build.sh -t Fable        # transpile the demos to demo/js
-./build.sh -t Docs         # render the Quarto documentation (demo/docs)
+./build.sh -t Fable        # transpile the demos to _site/demos/js
+./build.sh -t Docs         # assemble the site and render the docs (demos/docs)
 ./build.sh -t Pack         # pack the library
 ./build.sh -t Clean
 ```
 
 The `Docs` target needs the [Quarto CLI](https://quarto.org) on `PATH`; it
-renders `demo/docs/*.qmd` to HTML next to the sources.
+renders `demos/docs/*.qmd` into `_site/` (the demos live under `_site/demos/`).
 
 `build.sh` selects a .NET 10 SDK, because the shader generator references
 FShade, whose projects pin the .NET 10 SDK. Override it with `DOTNET_ROOT` if

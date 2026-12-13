@@ -3,7 +3,7 @@ namespace ShaderGen
 open Aardvark.Base
 open FShade
 
-/// F# port of the hand-written WGSL light-shaft shader from `demo/OceanCube.fs`
+/// F# port of the hand-written WGSL light-shaft shader from `demos/OceanCube.fs`
 /// (additive beams aligned with the sun direction).
 module Shafts =
 

@@ -3,7 +3,7 @@ namespace ShaderGen
 open Aardvark.Base
 open FShade
 
-/// F# port of the hand-written WGSL glass-pane shader from `demo/OceanCube.fs`
+/// F# port of the hand-written WGSL glass-pane shader from `demos/OceanCube.fs`
 /// (fresnel sheen + bright rim at the pane borders).
 module Glass =
 

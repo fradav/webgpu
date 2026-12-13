@@ -2,10 +2,14 @@
   <Folder Name="/src/">
     <Project Path="src/WebGPU/Browser.WebGPU.fsproj" />
   </Folder>
-  <Folder Name="/demo/">
-    <Project Path="demo/OceanCube.fsproj" />
-    <Project Path="demo/WaterDemo.fsproj" />
-    <Project Path="demo/FlowerDemo.fsproj" />
+  <Folder Name="/demos/">
+    <Project Path="demos/OceanCube.fsproj" />
+    <Project Path="demos/WaterDemo.fsproj" />
+    <Project Path="demos/FlowerDemo.fsproj" />
+    <Project Path="demos/LSystemDemo.fsproj" />
+    <Project Path="demos/RaytraceDemo.fsproj" />
+    <Project Path="demos/StarryDemo.fsproj" />
+    <Project Path="demos/PoststackDemo.fsproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Samples.fsproj" />
