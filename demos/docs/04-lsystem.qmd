@@ -6,15 +6,9 @@ Page: [`demos/lsystem.html`](demos/lsystem.html) · Source: [`demos/LSystemDemo.
 
 ![L-system tree](img/lsystem.png)
 
-A procedural tree that grows from a one-symbol axiom. The CPU never builds the
-tree: a **compute shader** expands the grammar, a second compute pass interprets
-it with a turtle and applies wind and growth, and a third pass draws one
-instanced quad per branch. All three shaders are generated from F# by FShade
-(`tools/ShaderGen/LSystem.fs`); the sliders only write uniform buffers.
+A procedural tree that grows from a one-symbol axiom. The CPU never builds the tree: a **compute shader** expands the grammar, a second compute pass interprets it with a turtle and applies wind and growth, and a third pass draws one instanced quad per branch. All three shaders are generated from F# by FShade (`tools/ShaderGen/LSystem.fs`); the sliders only write uniform buffers.
 
-The interesting part is that the *whole* pipeline is data-driven. Change the
-depth or the angle and the host re-dispatches the build pass; the new tree
-appears without any CPU-side string or vertex work.
+The interesting part is that the *whole* pipeline is data-driven. Change the depth or the angle and the host re-dispatches the build pass; the new tree appears without any CPU-side string or vertex work.
 
 ---
 
@@ -27,23 +21,15 @@ F -> FF
 X -> F+[[X]-X]-F[-FX]+X
 ```
 
-`F` is a branch segment, `+` and `-` turn, `[` pushes the turtle state and `]`
-pops it. The rule is the classic "fractal plant" from Prusinkiewicz; it produces
-a trunk that forks into smaller branches while the `X` symbol keeps the main
-axis growing.
+`F` is a branch segment, `+` and `-` turn, `[` pushes the turtle state and `]` pops it. The rule is the classic "fractal plant" from Prusinkiewicz; it produces a trunk that forks into smaller branches while the `X` symbol keeps the main axis growing.
 
-The expanded string for depth 7 is about 221,000 symbols and contains 24,384
-`F`s. Both numbers matter: they set the buffer sizes and the maximum depth the
-slider allows.
+The expanded string for depth 7 is about 221,000 symbols and contains 24,384 `F`s. Both numbers matter: they set the buffer sizes and the maximum depth the slider allows.
 
 ---
 
 ## 2. Pass 1 — string expansion in one invocation
 
-`LSystem.build` has `@workgroup_size(1)`: one GPU thread performs the whole
-expansion. That is deliberate. The expansion is sequential (each generation
-reads the previous string), and a single invocation avoids inter-workgroup
-barriers and a multi-pass ping-pong.
+`LSystem.build` has `@workgroup_size(1)`: one GPU thread performs the whole expansion. That is deliberate. The expansion is sequential (each generation reads the previous string), and a single invocation avoids inter-workgroup barriers and a multi-pass ping-pong.
 
 Two `u32` storage buffers alternate as source and destination:
 
@@ -75,16 +61,13 @@ let build () =
                 uniform.bufA.[i] <- uniform.bufB.[i]
 ```
 
-The symbols are ASCII codes (`F` = 70, `X` = 88, `+` = 43, …), so a storage
-buffer of `u32` is enough. The generated WGSL declares it as
-`var<storage, read_write> bufA : array<u32>;`.
+The symbols are ASCII codes (`F` = 70, `X` = 88, `+` = 43, …), so a storage buffer of `u32` is enough. The generated WGSL declares it as `var<storage, read_write> bufA : array<u32>;`.
 
 ---
 
 ## 3. Pass 2 — the turtle writes rest-pose segments
 
-Still inside `build`, the turtle walks the final string. Each `F` appends one
-`Segment` to a storage buffer:
+Still inside `build`, the turtle walks the final string. Each `F` appends one `Segment` to a storage buffer:
 
 ```fsharp
 type Segment =
@@ -98,20 +81,15 @@ type Segment =
       chain : int }                       // segments on the path to the root
 ```
 
-`[` pushes the current position, angle, parent and depth onto a `StackEntry`
-storage buffer; `]` restores them. The `parent` index is what makes the
-per-frame animation possible without re-running the turtle: every branch knows
-which branch it hangs from.
+`[` pushes the current position, angle, parent and depth onto a `StackEntry` storage buffer; `]` restores them. The `parent` index is what makes the per-frame animation possible without re-running the turtle: every branch knows which branch it hangs from.
 
-The turtle stops at `MaxSegments = 32768` branches. Depth 7 needs 24,384, so
-depth 7 is the maximum the UI offers.
+The turtle stops at `MaxSegments = 32768` branches. Depth 7 needs 24,384, so depth 7 is the maximum the UI offers.
 
 ---
 
 ## 4. Pass 3 — per-frame animation, one invocation per branch
 
-`LSystem.animate` runs with `@workgroup_size(64)`. Invocation `i` reads
-`Segment[i]` and walks its parent chain, composing rotations:
+`LSystem.animate` runs with `@workgroup_size(64)`. Invocation `i` reads `Segment[i]` and walks its parent chain, composing rotations:
 
 ```fsharp
 let i = getGlobalId().X
@@ -138,24 +116,11 @@ if i < count then
     // add the trunk origin and the height-based wind displacement
 ```
 
-A child's frame is its parent's frame translated by the parent's grown length
-and rotated by the child's rest angle. Walking from the branch to the root
-accumulates those translations *before* the current rotation, and the trunk
-origin `(0, -0.95)` is added at the end, unrotated. `seg.chain` stores the
-number of segments on the path (up to 381 at depth 7), so the loop is bounded
-by the real chain length rather than a fixed constant.
+A child's frame is its parent's frame translated by the parent's grown length and rotated by the child's rest angle. Walking from the branch to the root accumulates those translations *before* the current rotation, and the trunk origin `(0, -0.95)` is added at the end, unrotated. `seg.chain` stores the number of segments on the path (up to 381 at depth 7), so the loop is bounded by the real chain length rather than a fixed constant.
 
-`growth` controls how many segments are visible: a branch is drawn only when
-`growth * count > order`, and the parent's contribution to the translation is
-scaled by the same factor. That gives a smooth "grow from the trunk" animation
-instead of a pop-in.
+`growth` controls how many segments are visible: a branch is drawn only when `growth * count > order`, and the parent's contribution to the translation is scaled by the same factor. That gives a smooth "grow from the trunk" animation instead of a pop-in.
 
-Wind is a pure horizontal displacement field applied *after* the rest pose is
-reconstructed. The displacement depends only on a point's height, and each
-segment evaluates it at both of its endpoints: two segments sharing a joint
-compute the same offset, so the chain can never separate. The quadratic height
-profile keeps the trunk fixed and moves the tips the most, and no rotation is
-applied to the segments.
+Wind is a pure horizontal displacement field applied *after* the rest pose is reconstructed. The displacement depends only on a point's height, and each segment evaluates it at both of its endpoints: two segments sharing a joint compute the same offset, so the chain can never separate. The quadratic height profile keeps the trunk fixed and moves the tips the most, and no rotation is applied to the segments.
 
 The result is one `AnimSegment` per branch:
 
@@ -166,16 +131,13 @@ struct AnimSegment {
 };
 ```
 
-Inactive invocations write a zero-length segment with `order = 1e9`, so the
-render pass can draw a fixed instance count.
+Inactive invocations write a zero-length segment with `order = 1e9`, so the render pass can draw a fixed instance count.
 
 ---
 
 ## 5. Pass 4 — instanced quads
 
-The render shader is a normal FShade `vertex`/`fragment` pair. It receives a
-four-vertex quad (x along the branch, y across it) and uses
-`@builtin(instance_index)` to fetch the branch:
+The render shader is a normal FShade `vertex`/`fragment` pair. It receives a four-vertex quad (x along the branch, y across it) and uses `@builtin(instance_index)` to fetch the branch:
 
 ```fsharp
 let vertexShader (v : QuadVertex) =
@@ -192,12 +154,7 @@ let vertexShader (v : QuadVertex) =
     }
 ```
 
-The width tapers with depth, so the trunk is thick and the twigs are thin. The
-colour interpolates from olive at depth 0 to a pale green at the tips, so the
-strokes stay legible on the dark background.
-The vertex shader fits the rest-pose bounds into the square canvas with a
-uniform scale, so the tree stays framed for any depth or angle; the `zoom`
-slider scales around the centre.
+The width tapers with depth, so the trunk is thick and the twigs are thin. The colour interpolates from olive at depth 0 to a pale green at the tips, so the strokes stay legible on the dark background. The vertex shader fits the rest-pose bounds into the square canvas with a uniform scale, so the tree stays framed for any depth or angle; the `zoom` slider scales around the centre.
 
 The draw call is one instanced draw:
 
@@ -212,8 +169,7 @@ pass.draw(4., float maxSegments)
 
 ## 6. The host side
 
-Three pipelines, three bind groups. The bindings come from the reflected
-interface written by `tools/ShaderGen`, so the demo never hard-codes a slot:
+Three pipelines, three bind groups. The bindings come from the reflected interface written by `tools/ShaderGen`, so the demo never hard-codes a slot:
 
 | Pass | Uniform | Storage buffers |
 |------|---------|-----------------|
@@ -221,9 +177,7 @@ interface written by `tools/ShaderGen`, so the demo never hard-codes a slot:
 | `animate` | `Params` @ 0 (`growth`, `time`, `wind`) | `animated` @ 1, `bounds` @ 2, `_meta` @ 3, `segments` @ 4 |
 | render | `Params` @ 0 (`maxDepth`, `zoom`) | `animated` @ 1, `bounds` @ 2 |
 
-The frame loop writes the three small uniform buffers, dispatches `animate`
-with `ceil(32768 / 64) = 512` workgroups, and draws. `build` is dispatched only
-when a geometry slider changes:
+The frame loop writes the three small uniform buffers, dispatches `animate` with `ceil(32768 / 64) = 512` workgroups, and draws. `build` is dispatched only when a geometry slider changes:
 
 ```fsharp
 if rebuildRequested then
@@ -235,23 +189,17 @@ if rebuildRequested then
     cp.``end``()
 ```
 
-`build` and `animate` are separate compute passes in the same command encoder,
-so WebGPU inserts the storage-buffer barrier between them automatically.
+`build` and `animate` are separate compute passes in the same command encoder, so WebGPU inserts the storage-buffer barrier between them automatically.
 
 ---
 
 ## 7. What to try
 
-- **Depth** (1–7): the expansion grows exponentially. Depth 7 is the largest
-  that fits in the 32,768-segment buffer; depth 8 would need 97,920.
-- **Angle** (5–45°): the fork angle. Small angles give a narrow, upright tree;
-  large angles give a sprawling one.
-- **Growth**: reveals branches in traversal order; drag it back to 0 and up to
-  replay the growth.
-- **Wind**: amplitude of the horizontal displacement field. It depends only on
-  height, so joints stay connected and the tree bends without rotating.
+- **Depth** (1–7): the expansion grows exponentially. Depth 7 is the largest that fits in the 32,768-segment buffer; depth 8 would need 97,920.
+- **Angle** (5–45°): the fork angle. Small angles give a narrow, upright tree; large angles give a sprawling one.
+- **Growth**: reveals branches in traversal order; drag it back to 0 and up to replay the growth.
+- **Wind**: amplitude of the horizontal displacement field. It depends only on height, so joints stay connected and the tree bends without rotating.
 - **Zoom**: scales around the centre of the fitted tree.
 - **Replay growth**: rebuilds the tree and animates it from the trunk again.
 
-The build pass is the only cost that is not per-frame: one invocation expands
-~100k symbols and runs once per slider change.
+The build pass is the only cost that is not per-frame: one invocation expands ~100k symbols and runs once per slider change.

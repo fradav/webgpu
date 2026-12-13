@@ -6,28 +6,21 @@ Page: [`demos/raytrace.html`](demos/raytrace.html) · Source: [`demos/RaytraceDe
 
 ![ray traced spheres](img/raytrace.png)
 
-WebGPU has no ray-tracing pipeline, so this demo does it the old way: one ray
-per pixel in a **compute shader**, against three analytic spheres and a
-mirror-like checkerboard floor. Shadow rays, up to four reflection bounces,
-tone mapping and gamma are all in `Raytrace.trace`. A second pass copies the
-result to the canvas with a fullscreen triangle.
+WebGPU has no ray-tracing pipeline, so this demo does it the old way: one ray per pixel in a **compute shader**, against three analytic spheres and a mirror-like checkerboard floor. Shadow rays, up to four reflection bounces, tone mapping and gamma are all in `Raytrace.trace`. A second pass copies the result to the canvas with a fullscreen triangle.
 
-Everything is generated from F# by FShade (`tools/ShaderGen/Raytrace.fs`). The
-sliders only update a 32-byte uniform buffer; no pixels ever touch the CPU.
+Everything is generated from F# by FShade (`tools/ShaderGen/Raytrace.fs`). The sliders only update a 32-byte uniform buffer; no pixels ever touch the CPU.
 
 ---
 
 ## 1. The scene
 
-The world is deliberately simple so that every ray intersection has a closed
-form:
+The world is deliberately simple so that every ray intersection has a closed form:
 
 - three spheres with different materials (red diffuse, chrome, gold),
 - an infinite plane at `y = 0` with a checkerboard albedo,
 - a sky gradient used when a ray escapes.
 
-A sphere is a centre and a radius. The ray–sphere test is the standard
-quadratic:
+A sphere is a centre and a radius. The ray–sphere test is the standard quadratic:
 
 ```fsharp
 [<ReflectedDefinition>]
@@ -46,9 +39,7 @@ let sphereT (ro : V3f) (rd : V3f) (c : V3f) (r : float32) =
         else -1.0f
 ```
 
-`[<ReflectedDefinition>]` is required because FShade inlines the function body
-into the compute entry point; a plain F# function would be invisible to the
-quotation.
+`[<ReflectedDefinition>]` is required because FShade inlines the function body into the compute entry point; a plain F# function would be invisible to the quotation.
 
 ---
 
@@ -66,8 +57,7 @@ let trace () =
         ...
 ```
 
-The camera orbits slowly around the scene. The ray direction is built from the
-camera basis and the pixel's normalised device coordinates:
+The camera orbits slowly around the scene. The ray direction is built from the camera basis and the pixel's normalised device coordinates:
 
 ```fsharp
 let camPos = V3f(3.45f * cos (uniform.time * 0.16f), 1.95f,
@@ -81,8 +71,7 @@ let uvY = 1.0f - (float32 y + 0.5f) / fh * 2.0f
 let rd = Vec.normalize (fwd + right * (uvX * aspect * 0.78f) + up * (uvY * 0.78f))
 ```
 
-`0.78` is the vertical field of view (about 52°). The aspect ratio keeps the
-spheres round at every render scale.
+`0.78` is the vertical field of view (about 52°). The aspect ratio keeps the spheres round at every render scale.
 
 ---
 
@@ -99,9 +88,7 @@ type Hit =
       metal : float32 }
 ```
 
-`sceneHit` evaluates the three spheres and the plane and returns the closest
-positive `t`. A miss is encoded as `t = 1e30`, which is cheaper to branch on
-than an option type and maps directly to a WGSL `f32`.
+`sceneHit` evaluates the three spheres and the plane and returns the closest positive `t`. A miss is encoded as `t = 1e30`, which is cheaper to branch on than an option type and maps directly to a WGSL `f32`.
 
 The plane's albedo is a checkerboard built from `fract`:
 
@@ -111,15 +98,13 @@ let checker =
     else 0.16f
 ```
 
-The `<>` on two booleans is an XOR: the square is light when exactly one of the
-two coordinates is in the first half of its cell.
+The `<>` on two booleans is an XOR: the square is light when exactly one of the two coordinates is in the first half of its cell.
 
 ---
 
 ## 4. Direct light, shadows and reflections
 
-The main loop is iterative rather than recursive, because WGSL has no
-recursion:
+The main loop is iterative rather than recursive, because WGSL has no recursion:
 
 ```fsharp
 let mutable col = V3f.Zero
@@ -151,23 +136,17 @@ for _ in 0 .. bounces - 1 do
 
 Three details:
 
-- **Shadow ray**: a second `sceneHit` from the surface toward the light. Any hit
-  means the point is in shadow; the ambient term keeps it from going pure black.
-- **Reflection**: only metallic surfaces continue. The throughput is multiplied
-  by the albedo and the metal factor, so the chrome sphere tints its
-  reflections and the gold sphere tints them warm.
-- **Self-intersection**: rays start at `p + n * 0.003`, not at `p`, to avoid
-  re-hitting the same surface.
+- **Shadow ray**: a second `sceneHit` from the surface toward the light. Any hit means the point is in shadow; the ambient term keeps it from going pure black.
+- **Reflection**: only metallic surfaces continue. The throughput is multiplied by the albedo and the metal factor, so the chrome sphere tints its reflections and the gold sphere tints them warm.
+- **Self-intersection**: rays start at `p + n * 0.003`, not at `p`, to avoid re-hitting the same surface.
 
-`Vec.Reflect(incident, normal)` is the tupled FShade helper that maps to WGSL
-`reflect(I, N)`.
+`Vec.Reflect(incident, normal)` is the tupled FShade helper that maps to WGSL `reflect(I, N)`.
 
 ---
 
 ## 5. Tone mapping and the output buffer
 
-The accumulated colour is in linear space and can exceed 1. A simple
-exponential tone map plus a gamma square root gives a displayable image:
+The accumulated colour is in linear space and can exceed 1. A simple exponential tone map plus a gamma square root gives a displayable image:
 
 ```fsharp
 let c = col * uniform.exposure
@@ -176,17 +155,13 @@ let gamma = V3f(sqrt mapped.X, sqrt mapped.Y, sqrt mapped.Z)
 uniform.pixels.[y * w + x] <- V4f(gamma, 1.0f)
 ```
 
-The output is an RGBA `f32` storage buffer, `array<vec4<f32>>`. The demo
-allocates it once for 960×540; the `render scale` slider only changes the
-dispatched area and the indices, not the allocation.
+The output is an RGBA `f32` storage buffer, `array<vec4<f32>>`. The demo allocates it once for 960×540; the `render scale` slider only changes the dispatched area and the indices, not the allocation.
 
 ---
 
 ## 6. The present pass
 
-The compute buffer is not a texture, so a second tiny render pipeline copies it
-to the canvas. The vertex stage is a fullscreen triangle generated from
-`@builtin(vertex_index)`:
+The compute buffer is not a texture, so a second tiny render pipeline copies it to the canvas. The vertex stage is a fullscreen triangle generated from `@builtin(vertex_index)`:
 
 ```fsharp
 let presentVertex (v : PresentVertex) =
@@ -198,11 +173,7 @@ let presentVertex (v : PresentVertex) =
     }
 ```
 
-The fragment stage samples the pixel buffer with the interpolated UV and
-returns the texel. The present pipeline's bind group uses the *read-only*
-view of the same buffer (`var<storage, read>`), while the trace pipeline uses
-the read-write view (`var<storage, read_write>`). Both are valid; the pipeline
-layout is derived from each shader.
+The fragment stage samples the pixel buffer with the interpolated UV and returns the texel. The present pipeline's bind group uses the *read-only* view of the same buffer (`var<storage, read>`), while the trace pipeline uses the read-write view (`var<storage, read_write>`). Both are valid; the pipeline layout is derived from each shader.
 
 ---
 
@@ -221,28 +192,18 @@ The trace dispatch is
 cp.dispatchWorkgroups(float ((width + 7) / 8), float ((height + 7) / 8), 1.)
 ```
 
-so a 960×540 frame is 120×68 = 8,160 workgroups. The present pass draws three
-vertices and needs no vertex buffer.
+so a 960×540 frame is 120×68 = 8,160 workgroups. The present pass draws three vertices and needs no vertex buffer.
 
-The two passes are encoded in the same command buffer, in order: the compute
-pass writes `pixels`, the render pass reads it. WebGPU inserts the barrier
-between them.
+The two passes are encoded in the same command buffer, in order: the compute pass writes `pixels`, the render pass reads it. WebGPU inserts the barrier between them.
 
 ---
 
 ## 8. What to try
 
-- **Bounces** (1–4): 1 gives direct light and shadows; 4 shows the chrome sphere
-  reflecting the floor, the other spheres and the sky.
-- **Exposure**: the scene is HDR before tone mapping. Low values crush the sky;
-  high values blow out the highlights.
-- **Light azimuth / elevation**: move the shadow and the highlight across the
-  spheres.
-- **Sphere speed**: the red sphere bobs on a sine; set it to 0 to freeze the
-  motion.
-- **Render scale**: 0.4 traces 384×216 and upscales. The cost is quadratic in
-  the scale, so this is the first knob to turn if a laptop GPU struggles.
+- **Bounces** (1–4): 1 gives direct light and shadows; 4 shows the chrome sphere reflecting the floor, the other spheres and the sky.
+- **Exposure**: the scene is HDR before tone mapping. Low values crush the sky; high values blow out the highlights.
+- **Light azimuth / elevation**: move the shadow and the highlight across the spheres.
+- **Sphere speed**: the red sphere bobs on a sine; set it to 0 to freeze the motion.
+- **Render scale**: 0.4 traces 384×216 and upscales. The cost is quadratic in the scale, so this is the first knob to turn if a laptop GPU struggles.
 
-The trace stays real-time because every intersection is analytic and the
-bounce count is bounded. There is no acceleration structure and no scene
-traversal: the "BVH" is three spheres and a plane.
+The trace stays real-time because every intersection is analytic and the bounce count is bounded. There is no acceleration structure and no scene traversal: the "BVH" is three spheres and a plane.

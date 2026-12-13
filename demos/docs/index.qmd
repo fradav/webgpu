@@ -38,19 +38,12 @@ listing:
       description: "An HDR effects rack: fused Effect.compose shaders against a ping-pong chain, reflected uniforms, GPU timestamps and 8-bit banding."
 ---
 
-Seven WebGPU demos live in this repository. They are meant to be read in order:
-each one introduces a technique the next one builds on, and together they cover
-the whole range from raw WGSL to FShade-generated shaders, compute-driven
-geometry and software ray tracing. The cards link to the chapters; the live
-pages are listed just below them.
+Seven WebGPU demos live in this repository. They are meant to be read in order: each one introduces a technique the next one builds on, and together they cover the whole range from raw WGSL to FShade-generated shaders, compute-driven geometry and software ray tracing. The cards link to the chapters; the live pages are listed just below them.
 
 ::: {#demo-grid}
 :::
 
-Live pages: [`demos/index.html`](demos/index.html) (waterfall) ·
-[`demos/ocean.html`](demos/ocean.html) · [`demos/flower.html`](demos/flower.html) ·
-[`demos/lsystem.html`](demos/lsystem.html) · [`demos/raytrace.html`](demos/raytrace.html) ·
-[`demos/starry.html`](demos/starry.html) · [`demos/poststack.html`](demos/poststack.html)
+Live pages: [`demos/index.html`](demos/index.html) (waterfall) · [`demos/ocean.html`](demos/ocean.html) · [`demos/flower.html`](demos/flower.html) · [`demos/lsystem.html`](demos/lsystem.html) · [`demos/raytrace.html`](demos/raytrace.html) · [`demos/starry.html`](demos/starry.html) · [`demos/poststack.html`](demos/poststack.html)
 
 Build the whole site into `_site/` and preview it:
 
@@ -71,8 +64,7 @@ quarto preview demos/docs --port 8896
 
 ## A 60-second WebGPU primer
 
-Every demo follows the same skeleton. If you understand this, the rest is
-shader math.
+Every demo follows the same skeleton. If you understand this, the rest is shader math.
 
 ```text
 navigator.gpu.requestAdapter()          -> adapter
@@ -89,34 +81,15 @@ device.queue.submit([encoder.finish()])
 
 Things worth knowing before reading the shaders:
 
-- **WGSL** is the shader language. `@vertex`, `@fragment` and `@compute` mark
-  entry points. `@location(n)` connects a vertex attribute or a varying to a
-  slot. `@builtin(position)` is the clip-space position.
-- **Uniforms** are a plain struct in GPU memory. The F# side builds a
-  `float32[]` and calls `writeBuffer`; the shader declares the matching
-  `struct`. Field order and alignment matter (see each demo's layout table).
-- **Bind groups** map resources to `@group(g) @binding(b)` slots. With
-  `layout: "auto"`, the pipeline derives the layout from the shader; you then
-  fetch it with `pipeline.getBindGroupLayout 0` and create a bind group whose
-  entries match *exactly* (same bindings, same resource kinds).
-- **Vertex buffers** are interleaved arrays. A layout says `arrayStride` and,
-  per attribute, `offset`, `format` and `shaderLocation`.
-- **NDC**: WebGPU clip space is `x,y ∈ [-1,1]`, `z ∈ [0,1]`, with `y` up. The
-  demos build a standard OpenGL-style perspective matrix; because the scenes
-  sit well past the near plane, the resulting `z ∈ [-1,1]` still lands inside
-  `[0,1]` and renders correctly.
-- **Matrices**: the F# helpers build **column-major** arrays. The hand-written
-  waterfall shaders use `proj * (view * vec4(p,1))`. FShade-generated shaders
-  upload the transpose (`putT`) and write `(vec4(p,1) * view) * proj`; both are
-  the same transform. Do not mix the two conventions.
-- **Premultiplied alpha**: the particle/mist/shaft shaders return
-  `vec4(col * a, a)` and use additive blending (`One + One`). The surface,
-  sheet and glass shaders return straight `vec4(col, a)` and use
-  `SrcAlpha + OneMinusSrcAlpha`.
+- **WGSL** is the shader language. `@vertex`, `@fragment` and `@compute` mark entry points. `@location(n)` connects a vertex attribute or a varying to a slot. `@builtin(position)` is the clip-space position.
+- **Uniforms** are a plain struct in GPU memory. The F# side builds a `float32[]` and calls `writeBuffer`; the shader declares the matching `struct`. Field order and alignment matter (see each demo's layout table).
+- **Bind groups** map resources to `@group(g) @binding(b)` slots. With `layout: "auto"`, the pipeline derives the layout from the shader; you then fetch it with `pipeline.getBindGroupLayout 0` and create a bind group whose entries match *exactly* (same bindings, same resource kinds).
+- **Vertex buffers** are interleaved arrays. A layout says `arrayStride` and, per attribute, `offset`, `format` and `shaderLocation`.
+- **NDC**: WebGPU clip space is `x,y ∈ [-1,1]`, `z ∈ [0,1]`, with `y` up. The demos build a standard OpenGL-style perspective matrix; because the scenes sit well past the near plane, the resulting `z ∈ [-1,1]` still lands inside `[0,1]` and renders correctly.
+- **Matrices**: the F# helpers build **column-major** arrays. The hand-written waterfall shaders use `proj * (view * vec4(p,1))`. FShade-generated shaders upload the transpose (`putT`) and write `(vec4(p,1) * view) * proj`; both are the same transform. Do not mix the two conventions.
+- **Premultiplied alpha**: the particle/mist/shaft shaders return `vec4(col * a, a)` and use additive blending (`One + One`). The surface, sheet and glass shaders return straight `vec4(col, a)` and use `SrcAlpha + OneMinusSrcAlpha`.
 
-A useful reading habit: for each shader, first find its **inputs** (attributes,
-varyings, bindings), then its **output**, then the one **key idea** in the
-middle. The docs below do exactly that.
+A useful reading habit: for each shader, first find its **inputs** (attributes, varyings, bindings), then its **output**, then the one **key idea** in the middle. The docs below do exactly that.
 
 ---
 
@@ -124,70 +97,43 @@ middle. The docs below do exactly that.
 
 [Read the chapter](01-waterfall.qmd)
 
-96,000 particles simulated entirely on the GPU, plus a pool, a sheet and mist.
-Introduces storage buffers, ping-pong compute, instanced billboards, value
-noise and blending.
+96,000 particles simulated entirely on the GPU, plus a pool, a sheet and mist. Introduces storage buffers, ping-pong compute, instanced billboards, value noise and blending.
 
 ## 2. Ocean cube — shaders as F# quotations
 
 [Read the chapter](02-ocean-cube.qmd)
 
-A cube of water with a wavy surface, caustics on the seabed, glass panes and
-light shafts. All six shaders — surface, interior, glass, shafts, background and
-wireframe — are written in **F# with FShade** and compiled to WGSL by
-`tools/ShaderGen`; the demo consumes the generated modules and their reflected
-uniform offsets.
+A cube of water with a wavy surface, caustics on the seabed, glass panes and light shafts. All six shaders — surface, interior, glass, shafts, background and wireframe — are written in **F# with FShade** and compiled to WGSL by `tools/ShaderGen`; the demo consumes the generated modules and their reflected uniform offsets.
 
 ## 3. Flower — procedural hatch and post-processing
 
 [Read the chapter](03-flower.qmd)
 
-A parametric tulip rendered as a pencil cross-hatch, with the original's
-cell-shaded outlines. Introduces view-space shading, a noise texture sampled
-with explicit LOD, an offscreen normal buffer, and a fullscreen Sobel composite.
-The hatch, normal and Sobel passes are all FShade-generated.
+A parametric tulip rendered as a pencil cross-hatch, with the original's cell-shaded outlines. Introduces view-space shading, a noise texture sampled with explicit LOD, an offscreen normal buffer, and a fullscreen Sobel composite. The hatch, normal and Sobel passes are all FShade-generated.
 
 ## 4. L-system tree — compute-shader geometry
 
 [Read the chapter](04-lsystem.qmd)
 
-A grammar expanded on the GPU: a single-invocation compute pass builds the
-symbol string, a turtle pass writes rest-pose branches, a 64-wide compute pass
-animates them with growth and wind, and an instanced quad pass draws the tree.
-All three shaders are FShade-generated; the sliders only write uniforms.
+A grammar expanded on the GPU: a single-invocation compute pass builds the symbol string, a turtle pass writes rest-pose branches, a 64-wide compute pass animates them with growth and wind, and an instanced quad pass draws the tree. All three shaders are FShade-generated; the sliders only write uniforms.
 
 ## 5. Ray tracer — software ray tracing in a compute shader
 
 [Read the chapter](05-raytrace.qmd)
 
-One ray per pixel against three analytic spheres and a mirror floor, with
-shadow rays and up to four reflection bounces. A second pass copies the HDR
-pixel buffer to the canvas with a fullscreen triangle. No hardware ray tracing,
-no acceleration structure, no CPU pixels.
+One ray per pixel against three analytic spheres and a mirror floor, with shadow rays and up to four reflection bounces. A second pass copies the HDR pixel buffer to the canvas with a fullscreen triangle. No hardware ray tracing, no acceleration structure, no CPU pixels.
 
 ## 6. Starry night — a fractal sky
 
 [Read the chapter](06-starry.qmd)
 
-A Nottale-inspired fractal star distribution: a number density
-`n(r) ∝ r^(D-3)` between a lower and an upper transition scale, a log-periodic
-harmonic modulation, a Big Bang horizon, and an Olbers-integral readout. A K41
-turbulence field bends the stars into Van Gogh arcs. The star generator is a
-compute pass; the sky and the additive star billboards are render passes. All
-three shaders are FShade-generated.
+A Nottale-inspired fractal star distribution: a number density `n(r) ∝ r^(D-3)` between a lower and an upper transition scale, a log-periodic harmonic modulation, a Big Bang horizon, and an Olbers-integral readout. A K41 turbulence field bends the stars into Van Gogh arcs. The star generator is a compute pass; the sky and the additive star billboards are render passes. All three shaders are FShade-generated.
 
 ## 7. Poststack — an HDR effects rack
 
 [Read the chapter](07-poststack.qmd)
 
-The ray tracer now emits linear HDR radiance, and twelve effects run over it:
-pixelate, bloom, fov, bokeh, grade, tone map, cell shading, chromatic
-aberration, scanlines, vignette, grain and dither. The same F# effect
-functions are composed two ways: one `Effect.compose`-fused shader per chain
-length (registers, no intermediate textures) and a hand-rolled ping-pong chain
-of single-effect passes over `rgba16f` or `rgba8`. The demo compares the
-images, the reflected uniform layouts and the GPU timings, and the 4× zoom
-makes 8-bit banding visible.
+The ray tracer now emits linear HDR radiance, and twelve effects run over it: pixelate, bloom, fov, bokeh, grade, tone map, cell shading, chromatic aberration, scanlines, vignette, grain and dither. The same F# effect functions are composed two ways: one `Effect.compose`-fused shader per chain length (registers, no intermediate textures) and a hand-rolled ping-pong chain of single-effect passes over `rgba16f` or `rgba8`. The demo compares the images, the reflected uniform layouts and the GPU timings, and the 4× zoom makes 8-bit banding visible.
 
 ---
 

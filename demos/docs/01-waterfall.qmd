@@ -6,23 +6,13 @@ Page: [`demos/index.html`](demos/index.html) · Source: [`demos/WaterDemo.fs`](d
 
 ![waterfall](img/waterfall.png)
 
-This demo is deliberately built from **hand-written WGSL strings**. There is no
-shader compiler and no abstraction layer: every line of GPU code is visible in
-`WaterDemo.fs`. It is the only demo that stays raw — every other demo (ocean
-cube, flower, L-system, ray tracer) generates every shader with FShade. **Do
-not convert this demo to FShade: its raw WGSL is the reference
-implementation.**
+This demo is deliberately built from **hand-written WGSL strings**. There is no shader compiler and no abstraction layer: every line of GPU code is visible in `WaterDemo.fs`. It is the only demo that stays raw — every other demo (ocean cube, flower, L-system, ray tracer) generates every shader with FShade. **Do not convert this demo to FShade: its raw WGSL is the reference implementation.**
 
-What you see: 96,000 particles falling from a lip into a pool, a translucent
-water curtain behind them, a reflective pool surface, and mist lingering at the
-impact. The physics — gravity, drag, turbulence, collisions, foam — runs in a
-**compute shader**.
+What you see: 96,000 particles falling from a lip into a pool, a translucent water curtain behind them, a reflective pool surface, and mist lingering at the impact. The physics — gravity, drag, turbulence, collisions, foam — runs in a **compute shader**.
 
 ![The same simulation after the camera has orbited](img/waterfall-live.png)
 
-Both figures are read back from the running WebGPU canvas; `waterfall.png` is an
-early frame and `waterfall-live.png` is the same simulation after the camera has
-orbited for a few seconds.
+Both figures are read back from the running WebGPU canvas; `waterfall.png` is an early frame and `waterfall-live.png` is the same simulation after the camera has orbited for a few seconds.
 
 ---
 
@@ -36,18 +26,14 @@ struct Particle { pos : vec3f, vel : vec3f, misc : vec2f };
 // misc.y = life   (negative = floating foam, positive = airborne)
 ```
 
-`96_000 × 8 × 4 = 3.07 MB` per buffer. Two identical buffers exist and alternate
-every frame:
+`96_000 × 8 × 4 = 3.07 MB` per buffer. Two identical buffers exist and alternate every frame:
 
 ```text
 frame n:   read A -> compute -> write B
 frame n+1: read B -> compute -> write A
 ```
 
-This is **ping-ponging**. A compute invocation must never read and write the same
-particle in one dispatch (neighbouring invocations would race), so the shader
-reads `src` and writes `dst`. The renderer reads whichever buffer was written
-last, and the bind groups are pre-built for both orientations.
+This is **ping-ponging**. A compute invocation must never read and write the same particle in one dispatch (neighbouring invocations would race), so the shader reads `src` and writes `dst`. The renderer reads whichever buffer was written last, and the bind groups are pre-built for both orientations.
 
 The uniform block is small and changes every frame:
 
@@ -74,14 +60,11 @@ fn simStep(@builtin(global_invocation_id) gid : vec3u) {
 }
 ```
 
-The host dispatches `count / 64` workgroups; each thread owns exactly one
-particle. The guard handles the tail when the count is not a multiple of 64.
+The host dispatches `count / 64` workgroups; each thread owns exactly one particle. The guard handles the tail when the count is not a multiple of 64.
 
 ### 2.1 Species from the seed
 
-A single random number would make every particle behave identically on average,
-which reads as "confetti". Instead each particle derives a **species** from its
-stable seed:
+A single random number would make every particle behave identically on average, which reads as "confetti". Instead each particle derives a **species** from its stable seed:
 
 ```wgsl
 let sp = fract(seed * 17.13 + 0.37);
@@ -90,9 +73,7 @@ let sp = fract(seed * 17.13 + 0.37);
 // else      : mist               (low terminal velocity, buoyant)
 ```
 
-Each species gets its own gravity factor, drag coefficient and turbulence
-amplitude. The same seed also drives size and lifetime in the vertex shader, so
-one number produces a coherent "kind" of water everywhere.
+Each species gets its own gravity factor, drag coefficient and turbulence amplitude. The same seed also drives size and lifetime in the vertex shader, so one number produces a coherent "kind" of water everywhere.
 
 ### 2.2 Two states: floating or airborne
 
@@ -101,22 +82,16 @@ one number produces a coherent "kind" of water everywhere.
 - **negative** → the particle is foam floating on the pool;
 - **positive** → it is airborne, and the value is its remaining lifetime.
 
-The floating branch is the interesting one. Foam should look like it is carried
-by the water, but a *shared* flow field drags every bubble onto the same
-streamlines, which reads as long white snakes. The shader avoids that by
-sampling the current at a **per-particle offset** in the noise domain:
+The floating branch is the interesting one. Foam should look like it is carried by the water, but a *shared* flow field drags every bubble onto the same streamlines, which reads as long white snakes. The shader avoids that by sampling the current at a **per-particle offset** in the noise domain:
 
 ```wgsl
 let off2 = vec2f(fract(seed * 41.3), fract(seed * 67.9)) * 5.0;
 let cur = flow2(pos.xz + off2, sim.time);
 ```
 
-Each bubble therefore sees a different swirl, plus a small random walk, plus a
-lifetime that ends sooner or later. The result is ragged foam, not a prescribed
-ring.
+Each bubble therefore sees a different swirl, plus a small random walk, plus a lifetime that ends sooner or later. The result is ragged foam, not a prescribed ring.
 
-When a bubble dies it is re-fed from the lip (the floating branch resets `pos`
-and `vel` to the emitter), so the population stays constant.
+When a bubble dies it is re-fed from the lip (the floating branch resets `pos` and `vel` to the emitter), so the population stays constant.
 
 ### 2.3 Airborne forces
 
@@ -129,22 +104,14 @@ v.x *= drag; v.z *= drag;
 pos = pos + v * sim.dt;
 ```
 
-Gravity is per-species (`gFac`), drag is exponential-ish and applied only to the
-horizontal velocity, and the turbulence is two out-of-phase sines driven by
-position and time. Mist gets a small upward push near the pool so the impact
-cloud lingers.
+Gravity is per-species (`gFac`), drag is exponential-ish and applied only to the horizontal velocity, and the turbulence is two out-of-phase sines driven by position and time. Mist gets a small upward push near the pool so the impact cloud lingers.
 
 ### 2.4 Collisions: foam or crown splash
 
-When a particle crosses the pool plane with downward velocity, its kinetic
-energy decides what happens:
+When a particle crosses the pool plane with downward velocity, its kinetic energy decides what happens:
 
-- **foam**: convert it to a floating bubble with an outward kick. The kick
-  direction is random, but its *reach* is keyed to a static noise field sampled
-  through the direction vector, so particles heading the same way stop in the
-  same places — tongues with coherent margins instead of a circle.
-- **crown splash**: convert the downward energy into an upward + lateral burst
-  (`v.y = energy * 0.45`, plus a radial kick).
+- **foam**: convert it to a floating bubble with an outward kick. The kick direction is random, but its *reach* is keyed to a static noise field sampled through the direction vector, so particles heading the same way stop in the same places — tongues with coherent margins instead of a circle.
+- **crown splash**: convert the downward energy into an upward + lateral burst (`v.y = energy * 0.45`, plus a radial kick).
 
 ```wgsl
 if (pos.y <= sim.poolY && v.y < 0.0) {
@@ -163,10 +130,7 @@ The shader has three layers of randomness, each with a job:
 | `h21c` / `n2` | static 2-D value noise | coherent flow, direction-dependent reach |
 | `flow2` | animated angle field | the swirling surface current |
 
-`n2` is a bilinearly interpolated lattice with a smoothstep fade. `flow2` turns
-two octaves of it into an angle and a speed. The comment in the source explains
-the frequency choice: a smooth field (period ≈ 1 unit) produces long filaments,
-so the field is deliberately higher-frequency to chop them into patches.
+`n2` is a bilinearly interpolated lattice with a smoothstep fade. `flow2` turns two octaves of it into an angle and a speed. The comment in the source explains the frequency choice: a smooth field (period ≈ 1 unit) produces long filaments, so the field is deliberately higher-frequency to chop them into patches.
 
 ---
 
@@ -183,10 +147,7 @@ All four render shaders share one 192-byte block (`renderUniformsWGSL`):
 | 36..38 | `lightView` | light direction **in view space** |
 | 39 | `lightPow` | light intensity multiplier |
 
-The F# side fills a `float32[48]` and writes it once per frame. `lightView` is
-computed by rotating the world light direction with the view matrix; the
-particle shader needs it in view space because its billboard normal is built
-there.
+The F# side fills a `float32[48]` and writes it once per frame. `lightView` is computed by rotating the world light direction with the view matrix; the particle shader needs it in view space because its billboard normal is built there.
 
 ---
 
@@ -194,12 +155,9 @@ there.
 
 ### 4.1 `particleWGSL` — instanced, velocity-stretched billboards
 
-**Inputs**: a unit quad (`@location(0)`, 4 vertices, triangle strip) and
-`@builtin(instance_index)`.
+**Inputs**: a unit quad (`@location(0)`, 4 vertices, triangle strip) and `@builtin(instance_index)`.
 
-**Key idea**: build the quad in **view space**, not world space. The particle
-centre is transformed to view space, the projected velocity gives a direction,
-and the quad is offset along that direction and its perpendicular:
+**Key idea**: build the quad in **view space**, not world space. The particle centre is transformed to view space, the projected velocity gives a direction, and the quad is offset along that direction and its perpendicular:
 
 ```wgsl
 var vp = u.view * vec4f(p.pos, 1.0);
@@ -211,23 +169,16 @@ vp = vp + vec4f(off, 0.0, 0.0);
 out.clip = u.proj * vp;
 ```
 
-Because the offsets are in view-space XY, the quad always faces the camera.
-`stretch = clamp(1 + speed * 0.55, minStretch, maxStretch)` elongates fast water
-into streaks — falling water is threads, not beads. The species chooses the
-size distribution and the stretch range; a heavy-tailed `pow(t, 4)` makes mostly
-fine spray with a few big blobs.
+Because the offsets are in view-space XY, the quad always faces the camera. `stretch = clamp(1 + speed * 0.55, minStretch, maxStretch)` elongates fast water into streaks — falling water is threads, not beads. The species chooses the size distribution and the stretch range; a heavy-tailed `pow(t, 4)` makes mostly fine spray with a few big blobs.
 
 **Fragment**: discard outside the unit circle (`r2 > 1`), then shade by kind:
 
-- **core thread**: translucent water tint, faint specular, alpha from fresnel
-  and per-particle jitter;
+- **core thread**: translucent water tint, faint specular, alpha from fresnel and per-particle jitter;
 - **droplet**: more water-coloured, brighter highlight;
 - **mist**: broad gaussian, no specular;
 - **foam patch**: matte white, alpha fades with distance from the impact.
 
-Everything returns `vec4(col * alpha, alpha)` — **premultiplied** — and the
-pipeline blends with `One + One`. That is why 96k overlapping threads accumulate
-into a volume instead of sorting badly.
+Everything returns `vec4(col * alpha, alpha)` — **premultiplied** — and the pipeline blends with `One + One`. That is why 96k overlapping threads accumulate into a volume instead of sorting badly.
 
 ### 4.2 `poolWGSL` — the pool surface
 
@@ -244,24 +195,13 @@ fn waveH(p : vec2f) -> f32 {
 }
 ```
 
-The normal comes from **finite differences** of the same height function
-(`hx`, `hz`), so shading always matches the visible wave. Lighting is a
-Blinn-Phong pair of specular lobes (`pow(nh, 110)` and `pow(nh, 22)`) plus a
-fresnel mix from deep water to sky colour. Foam is a noise-warped radius
-modulated by an angle-dependent noise, then a second drifting noise chops it
-into patches. A distance fade into the sky colour hides the quad's edge, so the
-pool has no visible horizon.
+The normal comes from **finite differences** of the same height function (`hx`, `hz`), so shading always matches the visible wave. Lighting is a Blinn-Phong pair of specular lobes (`pow(nh, 110)` and `pow(nh, 22)`) plus a fresnel mix from deep water to sky colour. Foam is a noise-warped radius modulated by an angle-dependent noise, then a second drifting noise chops it into patches. A distance fade into the sky colour hides the quad's edge, so the pool has no visible horizon.
 
 ### 4.3 `sheetWGSL` — the falling curtain
 
-**Inputs**: a crossed pair of grids (`pos` and `nrm` per vertex), drawn as a
-triangle list.
+**Inputs**: a crossed pair of grids (`pos` and `nrm` per vertex), drawn as a triangle list.
 
-Particles alone look like spray; the **body** of a waterfall is a translucent
-sheet. Two grids cross at 90° so the volume reads from any angle. The fragment
-builds vertical streaks from two noise layers scrolling downward at
-non-harmonic scales, warps their horizontal coordinate so they meander, and
-erodes the silhouette:
+Particles alone look like spray; the **body** of a waterfall is a translucent sheet. Two grids cross at 90° so the volume reads from any angle. The fragment builds vertical streaks from two noise layers scrolling downward at non-harmonic scales, warps their horizontal coordinate so they meander, and erodes the silhouette:
 
 ```wgsl
 let erode = streaks(hW * 2.7 + 13.0, vflow * 0.8 - 5.0);
@@ -269,10 +209,7 @@ let silhouette = 1.0 - smoothstep(0.60, 1.05, abs(h) / HW - erode * 0.33);
 if (silhouette < 0.02) { discard; }
 ```
 
-Deeper water scrolls faster (`vflow` depends on `w.y`), aerated patches are
-masked by a slow noise, and the final alpha combines aeration, fresnel and the
-eroded silhouette. The sheet uses ordinary `SrcAlpha` blending and no depth
-write, so it layers over the pool but does not occlude the particles behind it.
+Deeper water scrolls faster (`vflow` depends on `w.y`), aerated patches are masked by a slow noise, and the final alpha combines aeration, fresnel and the eroded silhouette. The sheet uses ordinary `SrcAlpha` blending and no depth write, so it layers over the pool but does not occlude the particles behind it.
 
 ### 4.4 `mistWGSL` — camera-facing impact cloud
 
@@ -287,9 +224,7 @@ let upv   = cross(toCam, right);
 let pos   = c + right * (corner.x * size) + upv * (corner.y * size * 0.6);
 ```
 
-The fragment is a squared gaussian (`(1 - r²)²`) times a slow per-seed pulse,
-returned premultiplied and blended additively. Six large quads are enough to
-suggest a cloud because they overlap.
+The fragment is a squared gaussian (`(1 - r²)²`) times a slow per-seed pulse, returned premultiplied and blended additively. Six large quads are enough to suggest a cloud because they overlap.
 
 ---
 
@@ -304,13 +239,9 @@ render pass:   clear colour + depth
   mist      (triangle list,  additive, no depth write)
 ```
 
-Order matters: the pool writes depth first, so everything after it is tested
-against the water plane. The transparent layers are drawn back-to-front by
-construction (curtain, then particles, then mist), which avoids a sort.
+Order matters: the pool writes depth first, so everything after it is tested against the water plane. The transparent layers are drawn back-to-front by construction (curtain, then particles, then mist), which avoids a sort.
 
-The control panel writes into a plain JS object; the frame loop reads it every
-frame. That is why moving a slider takes effect immediately without rebuilding
-anything.
+The control panel writes into a plain JS object; the frame loop reads it every frame. That is why moving a slider takes effect immediately without rebuilding anything.
 
 ---
 
@@ -318,9 +249,6 @@ anything.
 
 1. Change `particleCount` and watch the dispatch and buffer sizes scale.
 2. Set `gFac = 0` for mist: it should hang in the air.
-3. Replace `flow2` with a constant vector and observe the foam turn into
-   streamlines — the comment in the shader explains why.
-4. Switch the particle blend to `SrcAlpha` and compare the volume: additive is
-   what makes overlapping threads read as water.
-5. Add a `wind` slider value of 0 and then 8 to see the gust term separate from
-   the turbulence.
+3. Replace `flow2` with a constant vector and observe the foam turn into streamlines — the comment in the shader explains why.
+4. Switch the particle blend to `SrcAlpha` and compare the volume: additive is what makes overlapping threads read as water.
+5. Add a `wind` slider value of 0 and then 8 to see the gust term separate from the turbulence.
