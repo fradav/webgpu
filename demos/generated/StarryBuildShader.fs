@@ -21,12 +21,12 @@ struct ParamsData {
 @group(0) @binding(0) var<uniform> params: ParamsData;
 
 @group(0) @binding(1) var<storage, read_write> stars: array<ShaderGen_Starry_Star>;
-var<private> cs_global_id: vec3<u32>;
-var<private> cs_local_id: vec3<u32>;
-var<private> cs_local_index: u32;
-var<private> cs_workgroup_id: vec3<u32>;
-var<private> cs_num_workgroups: vec3<u32>;
-const cs_workgroup_size = vec3<i32>(64, 1, 1);
+var<private> wgsl_global_id: vec3<u32>;
+var<private> wgsl_local_id: vec3<u32>;
+var<private> wgsl_local_index: u32;
+var<private> wgsl_workgroup_id: vec3<u32>;
+var<private> wgsl_num_workgroups: vec3<u32>;
+const wgsl_workgroup_size = vec3<i32>(64, 1, 1);
 
 fn ShaderGen_Starry_hash_VETGLhqR3PY1XKXScYyCWnsOVXU(i: i32, k: i32) -> f32 {
     return fract((sin(((f32(i) * 12.989800453186035) + (f32(k) * 78.23300170898438))) * 43758.546875));
@@ -34,13 +34,13 @@ fn ShaderGen_Starry_hash_VETGLhqR3PY1XKXScYyCWnsOVXU(i: i32, k: i32) -> f32 {
 
 @compute
 @workgroup_size(64, 1, 1)
-fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(local_invocation_id) cs_local_id_in: vec3<u32>, @builtin(local_invocation_index) cs_local_index_in: u32, @builtin(workgroup_id) cs_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) cs_num_workgroups_in: vec3<u32>) {
-    cs_global_id = cs_global_id_in;
-    cs_local_id = cs_local_id_in;
-    cs_local_index = cs_local_index_in;
-    cs_workgroup_id = cs_workgroup_id_in;
-    cs_num_workgroups = cs_num_workgroups_in;
-    var i: i32 = vec3<i32>(cs_global_id).x;
+fn cs_main(@builtin(global_invocation_id) wgsl_global_id_in: vec3<u32>, @builtin(local_invocation_id) wgsl_local_id_in: vec3<u32>, @builtin(local_invocation_index) wgsl_local_index_in: u32, @builtin(workgroup_id) wgsl_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) wgsl_num_workgroups_in: vec3<u32>) {
+    wgsl_global_id = wgsl_global_id_in;
+    wgsl_local_id = wgsl_local_id_in;
+    wgsl_local_index = wgsl_local_index_in;
+    wgsl_workgroup_id = wgsl_workgroup_id_in;
+    wgsl_num_workgroups = wgsl_num_workgroups_in;
+    var i: i32 = vec3<i32>(wgsl_global_id).x;
     if ((i < i32(params.count))) {
         var hi: f32 = max(params.rMax, (params.rMin * 1.0010000467300415));
         var loD: f32 = pow(params.rMin, params.dimension);
@@ -62,7 +62,6 @@ fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(l
         stars[i] = ShaderGen_Starry_Star(vec3<f32>((s * cos(phi)), z, (s * sin(phi))), r, select(mix(vec3<f32>(1.0, 0.8600000143051147, 0.6399999856948853), vec3<f32>(0.6800000071525574, 0.7900000214576721, 1.0), ((t - 0.550000011920929) / 0.44999998807907104)), mix(vec3<f32>(1.0, 0.550000011920929, 0.2800000011920929), vec3<f32>(1.0, 0.8600000143051147, 0.6399999856948853), (t / 0.550000011920929)), (t < 0.550000011920929)), ((0.25 + (4.0 * pow(ShaderGen_Starry_hash_VETGLhqR3PY1XKXScYyCWnsOVXU(i, 103), 6.0))) / 0.8214285969734192));
     }
 }
-
 
 """
 

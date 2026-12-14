@@ -18,8 +18,10 @@ let fused : Variant[] =
     [|
         { name = "poststack-0-0"
           code = """
-@group(0) @binding(0) var inputTEX: texture_2d<f32>;
-@group(0) @binding(1) var inputSAM: sampler;
+diagnostic(off, derivative_uniformity);
+
+@group(0) @binding(0) var inputTexture: texture_2d<f32>;
+@group(0) @binding(1) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -31,12 +33,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -48,12 +50,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    wgsl_out.Colors = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -63,14 +64,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 0
+                "inputTexture", 0, 0
             ]
           samplers =
             [
-                "inputSAM", 0, 1
+                "inputSampler", 0, 1
             ] }
         { name = "poststack-0-1"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     brush: f32,
     brushLength: f32,
@@ -79,26 +82,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -111,6 +96,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -120,11 +123,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -132,10 +135,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
-    return output;
+    wgsl_out.Colors = textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -146,14 +148,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-2"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
@@ -165,26 +169,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -209,6 +195,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -218,11 +222,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -231,10 +235,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
-    return output;
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -245,14 +248,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-3"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
@@ -265,26 +270,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -309,6 +296,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -318,11 +323,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -331,12 +336,11 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    output.Colors = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
-    return output;
+    wgsl_out.Colors = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -347,14 +351,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-4"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
@@ -369,26 +375,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -413,6 +401,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -422,11 +428,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -435,22 +441,21 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    output.Colors = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
-    return output;
+    wgsl_out.Colors = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -461,14 +466,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-5"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
@@ -485,26 +492,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -529,6 +518,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -538,11 +545,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -551,23 +558,22 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
-    output.Colors = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
-    return output;
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
+    wgsl_out.Colors = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -578,14 +584,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-6"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
@@ -603,26 +611,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -647,6 +637,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -656,11 +664,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -669,26 +677,25 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
-    output.Colors = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
-    return output;
+    wgsl_out.Colors = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -699,14 +706,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-7"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
@@ -727,26 +736,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -771,6 +762,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -780,11 +789,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -793,32 +802,31 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
-    output.Colors = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    return output;
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    wgsl_out.Colors = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -829,14 +837,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-8"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bloomIntensity: f32,
@@ -858,26 +868,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -902,6 +894,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -911,11 +921,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -924,35 +934,34 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    output.Colors = vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w);
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    wgsl_out.Colors = vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -963,14 +972,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-9"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bloomIntensity: f32,
@@ -994,26 +1005,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1038,6 +1031,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1047,11 +1058,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1060,35 +1071,34 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    output.Colors = (vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5)));
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    wgsl_out.Colors = (vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5)));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1099,14 +1109,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-10"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bloomIntensity: f32,
@@ -1131,26 +1143,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1175,6 +1169,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1184,11 +1196,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1197,36 +1209,35 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var d2: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    output.Colors = ((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2))))));
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var d2: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    wgsl_out.Colors = ((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2))))));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1237,14 +1248,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-11"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bloomIntensity: f32,
@@ -1271,26 +1284,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1315,6 +1310,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1324,11 +1337,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1337,36 +1350,35 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var d2: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    output.Colors = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((input.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var d2: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    wgsl_out.Colors = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((wgsl_in.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1377,14 +1389,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-0-12"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bloomIntensity: f32,
@@ -1412,26 +1426,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1456,6 +1452,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1465,11 +1479,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1478,38 +1492,37 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
     var t: vec2<f32> = (post.texelSize * 2.0);
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = ((textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity)) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var d2: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    var ColorsC5: vec4<f32> = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((input.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
-    var px: vec2<f32> = (input.UV * post.resolution);
-    output.Colors = vec4<f32>((ColorsC5.xyz + vec3<f32>((((((select(1.0, 0.0, (fract((px.x * 0.5)) < 0.5)) + (2.0 * select(1.0, 0.0, (fract((px.y * 0.5)) < 0.5)))) + 0.5) / 4.0) - 0.5) * (post.dither / 255.0)))), ColorsC5.w);
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var d2: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    var ColorsC5: vec4<f32> = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((wgsl_in.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
+    var px: vec2<f32> = (wgsl_in.UV * post.resolution);
+    wgsl_out.Colors = vec4<f32>((ColorsC5.xyz + vec3<f32>((((((select(1.0, 0.0, (fract((px.x * 0.5)) < 0.5)) + (2.0 * select(1.0, 0.0, (fract((px.y * 0.5)) < 0.5)))) + 0.5) / 4.0) - 0.5) * (post.dither / 255.0)))), ColorsC5.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1520,16 +1533,18 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-0"
           code = """
-@group(0) @binding(0) var inputTEX: texture_2d<f32>;
-@group(0) @binding(1) var inputSAM: sampler;
+diagnostic(off, derivative_uniformity);
+
+@group(0) @binding(0) var inputTexture: texture_2d<f32>;
+@group(0) @binding(1) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -1541,12 +1556,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -1558,12 +1573,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    wgsl_out.Colors = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1573,14 +1587,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 0
+                "inputTexture", 0, 0
             ]
           samplers =
             [
-                "inputSAM", 0, 1
+                "inputSampler", 0, 1
             ] }
         { name = "poststack-1-1"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bloomIntensity: f32,
     bloomThreshold: f32,
@@ -1588,26 +1604,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
@@ -1621,6 +1619,24 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     }
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1630,13 +1646,12 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var t: vec2<f32> = (post.texelSize * 2.0);
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
-    return output;
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1647,14 +1662,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-2"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     brush: f32,
     brushLength: f32,
@@ -1663,26 +1680,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1695,6 +1694,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1704,11 +1721,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1716,10 +1733,9 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
-    return output;
+    wgsl_out.Colors = textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1730,14 +1746,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-3"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     brush: f32,
     brushLength: f32,
@@ -1747,26 +1765,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1779,6 +1779,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1788,11 +1806,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1800,12 +1818,11 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
-    return output;
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1816,14 +1833,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-4"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
@@ -1836,26 +1855,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1872,6 +1873,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1881,11 +1900,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1893,22 +1912,21 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    output.Colors = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
-    return output;
+    wgsl_out.Colors = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -1919,14 +1937,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-5"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
@@ -1941,26 +1961,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -1977,6 +1979,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -1986,11 +2006,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -1998,23 +2018,22 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
-    output.Colors = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
-    return output;
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
+    wgsl_out.Colors = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -2025,14 +2044,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-6"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
@@ -2048,26 +2069,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2084,6 +2087,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2093,11 +2114,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -2105,26 +2126,25 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
-    output.Colors = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
-    return output;
+    wgsl_out.Colors = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -2135,14 +2155,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-7"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
@@ -2161,26 +2183,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2197,6 +2201,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2206,11 +2228,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -2218,32 +2240,31 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
-    output.Colors = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    return output;
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    wgsl_out.Colors = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -2254,14 +2275,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-8"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bokehHighlights: f32,
@@ -2281,26 +2304,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2317,6 +2322,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2326,11 +2349,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -2338,35 +2361,34 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    output.Colors = vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w);
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    wgsl_out.Colors = vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -2377,14 +2399,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-9"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bokehHighlights: f32,
@@ -2406,26 +2430,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2442,6 +2448,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2451,11 +2475,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -2463,35 +2487,34 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    output.Colors = (vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5)));
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    wgsl_out.Colors = (vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5)));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -2502,14 +2525,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-10"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bokehHighlights: f32,
@@ -2532,26 +2557,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2568,6 +2575,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2577,11 +2602,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -2589,36 +2614,35 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var d2: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    output.Colors = ((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2))))));
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var d2: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    wgsl_out.Colors = ((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2))))));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -2629,14 +2653,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-11"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bokehHighlights: f32,
@@ -2661,26 +2687,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2697,6 +2705,24 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -2706,11 +2732,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var n: f32 = max(1.0, post.pixelSize);
     var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
+    var p: vec2<f32> = (wgsl_in.UV * n);
     var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
     var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
     var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
@@ -2718,36 +2744,35 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
     var rough: f32 = (brush1 * post.brushRough);
     var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
     var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
     var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
     var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
     var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
     var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var d2: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    output.Colors = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((input.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
-    return output;
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var d2: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    wgsl_out.Colors = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((wgsl_in.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -2758,14 +2783,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "poststack-1-12"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
     bokehHighlights: f32,
@@ -2791,26 +2818,8 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @builtin(position) Positions: vec4<f32>,
-    @location(0) UV: vec2<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2827,93 +2836,6 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
-struct fs_main_input {
-    @location(0) UV: vec2<f32>,
-};
-
-struct fs_main_output {
-    @location(0) Colors: vec4<f32>,
-};
-
-@fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var n: f32 = max(1.0, post.pixelSize);
-    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
-    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
-    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
-    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
-    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
-    var rough: f32 = (brush1 * post.brushRough);
-    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
-    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    var ColorsC: vec4<f32> = (textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
-    var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
-    var wsum: f32 = 0.0;
-    for (var i: i32 = 0; (i < 12); i++) {
-        var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
-        var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
-        acc = (acc + (s.xyz * w));
-        wsum = (wsum + w);
-    }
-    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
-    var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
-    var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
-    var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
-    var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
-    var bands: f32 = max(2.0, post.cellBands);
-    var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
-    var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
-    var d1: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var d2: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    var ColorsC5: vec4<f32> = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((input.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
-    var px: vec2<f32> = (input.UV * post.resolution);
-    output.Colors = vec4<f32>((ColorsC5.xyz + vec3<f32>((((((select(1.0, 0.0, (fract((px.x * 0.5)) < 0.5)) + (2.0 * select(1.0, 0.0, (fract((px.y * 0.5)) < 0.5)))) + 0.5) / 4.0) - 0.5) * (post.dither / 255.0)))), ColorsC5.w);
-    return output;
-}
-
-
-"""
-          vertexEntry = "vs_main"
-          fragmentEntry = "fs_main"
-          uniforms =
-            [
-                "Post", 0, 0, 96, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("brush", 12); ("brushLength", 16); ("brushRough", 20); ("cellBands", 24); ("cellEdge", 28); ("cellOutline", 32); ("contrast", 36); ("dither", 40); ("exposure", 44); ("fovWarp", 48); ("grain", 52); ("pixelSize", 56); ("resolution", 64); ("saturation", 72); ("scanline", 76); ("texelSize", 80); ("time", 88); ("vignette", 92) ]
-            ]
-          textures =
-            [
-                "inputTEX", 0, 1
-            ]
-          samplers =
-            [
-                "inputSAM", 0, 2
-            ] }
-    |]
-
-/// Single-effect modules, in rack order (for the ping-pong mode).
-let effects : Variant[] =
-    [|
-        { name = "post-effect-pixelate"
-          code = """
-struct PostData {
-    brush: f32,
-    brushLength: f32,
-    brushRough: f32,
-    pixelSize: f32,
-};
-@group(0) @binding(0) var<uniform> post: PostData;
-
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
 };
@@ -2924,13 +2846,101 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
+
+struct fs_main_input {
+    @location(0) UV: vec2<f32>,
+};
+
+struct fs_main_output {
+    @location(0) Colors: vec4<f32>,
+};
+
+@fragment
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (wgsl_in.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
+    var ColorsC: vec4<f32> = (textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
+    var wsum: f32 = 0.0;
+    for (var i: i32 = 0; (i < 12); i++) {
+        var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
+        acc = (acc + (s.xyz * w));
+        wsum = (wsum + w);
+    }
+    var ColorsC1: vec4<f32> = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
+    var ColorsC2: vec4<f32> = vec4<f32>((((mix(ColorsC1.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC1.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC1.w);
+    var x: vec3<f32> = (ColorsC2.xyz * exp2(post.exposure));
+    var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
+    var ColorsC3: vec4<f32> = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC2.w);
+    var bands: f32 = max(2.0, post.cellBands);
+    var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC3.xyz);
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    var ColorsC4: vec4<f32> = vec4<f32>(((ColorsC3.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC3.w);
+    var d1: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var d2: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    var ColorsC5: vec4<f32> = (((vec4<f32>((ColorsC4.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d1), 0.0).x - center.x)), ColorsC4.y, (ColorsC4.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d1), 0.0).z - center.z)), ColorsC4.w) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5))) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d2, d2)))))) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((wgsl_in.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
+    var px: vec2<f32> = (wgsl_in.UV * post.resolution);
+    wgsl_out.Colors = vec4<f32>((ColorsC5.xyz + vec3<f32>((((((select(1.0, 0.0, (fract((px.x * 0.5)) < 0.5)) + (2.0 * select(1.0, 0.0, (fract((px.y * 0.5)) < 0.5)))) + 0.5) / 4.0) - 0.5) * (post.dither / 255.0)))), ColorsC5.w);
+    return wgsl_out;
+}
+
+"""
+          vertexEntry = "vs_main"
+          fragmentEntry = "fs_main"
+          uniforms =
+            [
+                "Post", 0, 0, 96, [ ("aberration", 0); ("bokehHighlights", 4); ("bokehRadius", 8); ("brush", 12); ("brushLength", 16); ("brushRough", 20); ("cellBands", 24); ("cellEdge", 28); ("cellOutline", 32); ("contrast", 36); ("dither", 40); ("exposure", 44); ("fovWarp", 48); ("grain", 52); ("pixelSize", 56); ("resolution", 64); ("saturation", 72); ("scanline", 76); ("texelSize", 80); ("time", 88); ("vignette", 92) ]
+            ]
+          textures =
+            [
+                "inputTexture", 0, 1
+            ]
+          samplers =
+            [
+                "inputSampler", 0, 2
+            ] }
+    |]
+
+/// Single-effect modules, in rack order (for the ping-pong mode).
+let effects : Variant[] =
+    [|
+        { name = "post-effect-pixelate"
+          code = """
+diagnostic(off, derivative_uniformity);
+
+struct PostData {
+    brush: f32,
+    brushLength: f32,
+    brushRough: f32,
+    pixelSize: f32,
+};
+@group(0) @binding(0) var<uniform> post: PostData;
+
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
     return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
@@ -2943,59 +2953,6 @@ fn ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(p: vec2<f32>) -> f32 
     return mix(mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(i), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 0.0))), w.x), mix(ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(0.0, 1.0))), ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY((i + vec2<f32>(1.0, 1.0))), w.x), w.y);
 }
 
-struct fs_main_input {
-    @location(0) UV: vec2<f32>,
-};
-
-struct fs_main_output {
-    @location(0) Colors: vec4<f32>,
-};
-
-@fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var n: f32 = max(1.0, post.pixelSize);
-    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
-    var p: vec2<f32> = (input.UV * n);
-    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
-    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
-    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
-    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
-    var rough: f32 = (brush1 * post.brushRough);
-    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
-    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
-    output.Colors = textureSampleLevel(inputTEX, inputSAM, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
-    return output;
-}
-
-
-"""
-          vertexEntry = "vs_main"
-          fragmentEntry = "fs_main"
-          uniforms =
-            [
-                "Post", 0, 0, 16, [ ("brush", 0); ("brushLength", 4); ("brushRough", 8); ("pixelSize", 12) ]
-            ]
-          textures =
-            [
-                "inputTEX", 0, 1
-            ]
-          samplers =
-            [
-                "inputSAM", 0, 2
-            ] }
-        { name = "post-effect-bloom"
-          code = """
-struct PostData {
-    bloomIntensity: f32,
-    bloomThreshold: f32,
-    texelSize: vec2<f32>,
-};
-@group(0) @binding(0) var<uniform> post: PostData;
-
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
-
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
 };
@@ -3006,13 +2963,67 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
+
+struct fs_main_input {
+    @location(0) UV: vec2<f32>,
+};
+
+struct fs_main_output {
+    @location(0) Colors: vec4<f32>,
+};
+
+@fragment
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var n: f32 = max(1.0, post.pixelSize);
+    var brush1: f32 = clamp(post.brush, 0.0, 1.0);
+    var p: vec2<f32> = (wgsl_in.UV * n);
+    var ang: f32 = ((brush1 * 6.2831854820251465) * ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.1599999964237213)));
+    var dir: vec2<f32> = vec2<f32>(cos(ang), sin(ang));
+    var perp: vec2<f32> = vec2<f32>((-dir.y), dir.x);
+    var elong: f32 = (1.0 + (brush1 * (max(1.0, post.brushLength) - 1.0)));
+    var rough: f32 = (brush1 * post.brushRough);
+    var ct: f32 = floor(((dot(p, dir) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg(((p * 0.5) + vec2<f32>(17.0, 31.0))) - 0.5)) * 1.5)) / elong));
+    var cs: f32 = floor((dot(p, perp) + ((rough * (ShaderGen_Poststack_vnoise2_pJT2HaP2AVt22MNq6S8fTfBisSg((p * 0.6000000238418579)) - 0.5)) * 2.0)));
+    wgsl_out.Colors = textureSampleLevel(inputTexture, inputSampler, (((dir * (((ct + 0.5) + (((ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(vec2<f32>(ct, cs)) - 0.5) * brush1) * 0.3499999940395355)) * elong)) + (perp * (cs + 0.5))) / n), 0.0);
+    return wgsl_out;
+}
+
+"""
+          vertexEntry = "vs_main"
+          fragmentEntry = "fs_main"
+          uniforms =
+            [
+                "Post", 0, 0, 16, [ ("brush", 0); ("brushLength", 4); ("brushRough", 8); ("pixelSize", 12) ]
+            ]
+          textures =
+            [
+                "inputTexture", 0, 1
+            ]
+          samplers =
+            [
+                "inputSampler", 0, 2
+            ] }
+        { name = "post-effect-bloom"
+          code = """
+diagnostic(off, derivative_uniformity);
+
+struct PostData {
+    bloomIntensity: f32,
+    bloomThreshold: f32,
+    texelSize: vec2<f32>,
+};
+@group(0) @binding(0) var<uniform> post: PostData;
+
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
@@ -3026,6 +3037,24 @@ fn ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(threshold: f32, c: ve
     }
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @builtin(position) Positions: vec4<f32>,
+    @location(0) UV: vec2<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) UV: vec2<f32>,
 };
@@ -3035,13 +3064,12 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var t: vec2<f32> = (post.texelSize * 2.0);
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
-    return output;
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0) + ((((((((((ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * 0.25) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(t.x, 0.0)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - vec2<f32>(0.0, t.y)), 0.0)) * 0.125)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), t.y)), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(t.x, (-t.y))), 0.0)) * 0.0625)) + (ShaderGen_Poststack_bright_cYyp00Hih9HMjVE5VeYvY1E8xPcs(post.bloomThreshold, textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>((-t.x), (-t.y))), 0.0)) * 0.0625)) * post.bloomIntensity));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3052,21 +3080,23 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-fov"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     fovWarp: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3078,12 +3108,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3095,14 +3125,13 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
     var warped: vec2<f32> = (vec2<f32>(0.5, 0.5) + (d * (1.0 + ((post.fovWarp * dot(d, d)) * 4.0))));
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0) + ((textureSampleLevel(inputTEX, inputSAM, warped, 0.0) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
-    return output;
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0) + ((textureSampleLevel(inputTexture, inputSampler, warped, 0.0) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0)) * select(1.0, 0.0, ((((warped.x < 0.0) || (warped.x > 1.0)) || (warped.y < 0.0)) || (warped.y > 1.0)))));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3113,14 +3142,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-bokeh"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     bokehHighlights: f32,
     bokehRadius: f32,
@@ -3128,8 +3159,12 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
+
+fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
+    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3141,16 +3176,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
-
-fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
-    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3162,22 +3193,21 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var ColorsC: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var ColorsC: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
     var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
     var wsum: f32 = 0.0;
     for (var i: i32 = 0; (i < 12); i++) {
         var a: f32 = ((6.2831854820251465 * f32(i)) / 12.0);
-        var s: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, (input.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
+        var s: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + ((vec2<f32>(cos(a), sin(a)) * post.texelSize) * (post.bokehRadius * select(0.550000011920929, 1.0, ((i % 2) == 0))))), 0.0);
         var w: f32 = (1.0 + (post.bokehHighlights * ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(s.xyz)));
         acc = (acc + (s.xyz * w));
         wsum = (wsum + w);
     }
-    output.Colors = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz)), ColorsC.w);
-    return output;
+    wgsl_out.Colors = vec4<f32>((ColorsC.xyz + ((acc / wsum) - textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz)), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3188,22 +3218,28 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-grade"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     contrast: f32,
     saturation: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
+
+fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
+    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3215,16 +3251,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
-
-fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
-    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3236,13 +3268,12 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var ColorsC: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    output.Colors = vec4<f32>((((mix(ColorsC.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC.w);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var ColorsC: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    wgsl_out.Colors = vec4<f32>((((mix(ColorsC.xyz, vec3<f32>(ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC.xyz)), post.saturation) - vec3<f32>(0.5, 0.5, 0.5)) * post.contrast) + vec3<f32>(0.5, 0.5, 0.5)), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3253,21 +3284,23 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-tonemap"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     exposure: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3279,12 +3312,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3296,15 +3329,14 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var ColorsC: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var ColorsC: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
     var x: vec3<f32> = (ColorsC.xyz * exp2(post.exposure));
     var filmic: vec3<f32> = ((x * ((2.509999990463257 * x) + 0.029999999329447746)) / ((x * ((2.430000066757202 * x) + 0.5899999737739563)) + 0.14000000059604645));
-    output.Colors = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC.w);
-    return output;
+    wgsl_out.Colors = vec4<f32>(vec3<f32>(sqrt(filmic.x), sqrt(filmic.y), sqrt(filmic.z)), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3315,14 +3347,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-cellshading"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     cellBands: f32,
     cellEdge: f32,
@@ -3331,8 +3365,12 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
+
+fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
+    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3344,16 +3382,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
-
-fn ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
-    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3365,18 +3399,17 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var ColorsC: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var ColorsC: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
     var bands: f32 = max(2.0, post.cellBands);
     var l: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(ColorsC.xyz);
-    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0).xyz);
-    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
-    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTEX, inputSAM, (input.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
-    output.Colors = vec4<f32>(((ColorsC.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC.w);
-    return output;
+    var l0: f32 = ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0).xyz);
+    var gx: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(post.texelSize.x, 0.0)), 0.0).xyz) - l0);
+    var gy: f32 = (ShaderGen_Poststack_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + vec2<f32>(0.0, post.texelSize.y)), 0.0).xyz) - l0);
+    wgsl_out.Colors = vec4<f32>(((ColorsC.xyz * select(1.0, min(8.0, (((floor((l * bands)) + 0.5) / bands) / l)), (l > 9.999999747378752E-05))) * (1.0 - (post.cellOutline * smoothstep(post.cellEdge, (post.cellEdge * 2.5), (sqrt(((gx * gx) + (gy * gy))) / (0.10000000149011612 + abs(l0))))))), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3387,21 +3420,23 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-chroma"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     aberration: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3413,12 +3448,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3430,15 +3465,14 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var ColorsC: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var d: vec2<f32> = (((input.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
-    var center: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    output.Colors = vec4<f32>((ColorsC.x + (textureSampleLevel(inputTEX, inputSAM, (input.UV + d), 0.0).x - center.x)), ColorsC.y, (ColorsC.z + (textureSampleLevel(inputTEX, inputSAM, (input.UV - d), 0.0).z - center.z)), ColorsC.w);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var ColorsC: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var d: vec2<f32> = (((wgsl_in.UV - vec2<f32>(0.5, 0.5)) * post.aberration) * 0.009999999776482582);
+    var center: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    wgsl_out.Colors = vec4<f32>((ColorsC.x + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV + d), 0.0).x - center.x)), ColorsC.y, (ColorsC.z + (textureSampleLevel(inputTexture, inputSampler, (wgsl_in.UV - d), 0.0).z - center.z)), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3449,22 +3483,24 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-scanlines"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     resolution: vec2<f32>,
     scanline: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3476,12 +3512,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3493,12 +3529,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((input.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5)));
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0) * (1.0 - ((post.scanline * (1.0 - (0.5 + (0.5 * cos(((wgsl_in.UV.y * post.resolution.y) * 3.1415927410125732)))))) * 0.5)));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3509,21 +3544,23 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-vignette"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     vignette: f32,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3535,12 +3572,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3552,13 +3589,12 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var d: vec2<f32> = (input.UV - vec2<f32>(0.5, 0.5));
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d, d))))));
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var d: vec2<f32> = (wgsl_in.UV - vec2<f32>(0.5, 0.5));
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0) * (1.0 - (post.vignette * smoothstep(0.30000001192092896, 0.75, sqrt(dot(d, d))))));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3569,14 +3605,16 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-grain"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     grain: f32,
     resolution: vec2<f32>,
@@ -3584,8 +3622,12 @@ struct PostData {
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
+
+fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
+    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+}
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3597,16 +3639,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
-
-fn ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(p: vec2<f32>) -> f32 {
-    return fract((sin(dot(p, vec2<f32>(12.989800453186035, 78.23300170898438))) * 43758.546875));
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3618,12 +3656,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    output.Colors = (textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((input.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    wgsl_out.Colors = (textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0) * (1.0 + ((post.grain * (ShaderGen_Poststack_hash2_ydhznTSftwqEVsXNV0ZbmGLpY(((wgsl_in.UV * post.resolution) + vec2<f32>((post.time * 37.0), (post.time * 17.0)))) - 0.5)) * 0.5)));
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3634,22 +3671,24 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
         { name = "post-effect-dither"
           code = """
+diagnostic(off, derivative_uniformity);
+
 struct PostData {
     dither: f32,
     resolution: vec2<f32>,
 };
 @group(0) @binding(0) var<uniform> post: PostData;
 
-@group(0) @binding(1) var inputTEX: texture_2d<f32>;
-@group(0) @binding(2) var inputSAM: sampler;
+@group(0) @binding(1) var inputTexture: texture_2d<f32>;
+@group(0) @binding(2) var inputSampler: sampler;
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -3661,12 +3700,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -3678,14 +3717,13 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var ColorsC: vec4<f32> = textureSampleLevel(inputTEX, inputSAM, input.UV, 0.0);
-    var px: vec2<f32> = (input.UV * post.resolution);
-    output.Colors = vec4<f32>((ColorsC.xyz + vec3<f32>((((((select(1.0, 0.0, (fract((px.x * 0.5)) < 0.5)) + (2.0 * select(1.0, 0.0, (fract((px.y * 0.5)) < 0.5)))) + 0.5) / 4.0) - 0.5) * (post.dither / 255.0)))), ColorsC.w);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var ColorsC: vec4<f32> = textureSampleLevel(inputTexture, inputSampler, wgsl_in.UV, 0.0);
+    var px: vec2<f32> = (wgsl_in.UV * post.resolution);
+    wgsl_out.Colors = vec4<f32>((ColorsC.xyz + vec3<f32>((((((select(1.0, 0.0, (fract((px.x * 0.5)) < 0.5)) + (2.0 * select(1.0, 0.0, (fract((px.y * 0.5)) < 0.5)))) + 0.5) / 4.0) - 0.5) * (post.dither / 255.0)))), ColorsC.w);
+    return wgsl_out;
 }
-
 
 """
           vertexEntry = "vs_main"
@@ -3696,11 +3734,11 @@ fn fs_main(input: fs_main_input) -> fs_main_output {
             ]
           textures =
             [
-                "inputTEX", 0, 1
+                "inputTexture", 0, 1
             ]
           samplers =
             [
-                "inputSAM", 0, 2
+                "inputSampler", 0, 2
             ] }
     |]
 

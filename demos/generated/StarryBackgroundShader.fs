@@ -3,6 +3,8 @@
 module StarryBackgroundShader
 
 let code = """
+diagnostic(off, derivative_uniformity);
+
 struct ParamsData {
     aspect: f32,
     flux: f32,
@@ -13,25 +15,6 @@ struct ParamsData {
     time: f32,
 };
 @group(0) @binding(0) var<uniform> params: ParamsData;
-
-
-struct vs_main_input {
-    @builtin(vertex_index) VertexId: u32,
-};
-
-struct vs_main_output {
-    @location(0) Ndc: vec2<f32>,
-    @builtin(position) Positions: vec4<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Ndc = p;
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    return output;
-}
 
 fn ShaderGen_Starry_hash31_zVii5EQF3YGYbryWf8xUWzFA0Ac(p: vec3<f32>) -> f32 {
     var q0: vec3<f32> = fract((p * 0.1031000018119812));
@@ -70,6 +53,24 @@ fn ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(d0: vec3<f32>, t: f32, am
     return normalize((d0 + (((ShaderGen_Starry_octave_JXMgFpUpiZ5y00GwrPsXOtln24A(d0, 2.0, 1.0, t) + ShaderGen_Starry_octave_JXMgFpUpiZ5y00GwrPsXOtln24A(d0, 4.0, 0.7937005162239075, t)) + ShaderGen_Starry_octave_JXMgFpUpiZ5y00GwrPsXOtln24A(d0, 8.0, 0.6299604773521423, t)) * amp)));
 }
 
+struct vs_main_input {
+    @builtin(vertex_index) VertexId: u32,
+};
+
+struct vs_main_output {
+    @location(0) Ndc: vec2<f32>,
+    @builtin(position) Positions: vec4<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Ndc = p;
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) Ndc: vec2<f32>,
 };
@@ -79,14 +80,13 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var ds: vec3<f32> = ShaderGen_Starry_spinSky_eoQlO9Us8SmDHqY1GGZElFBnP38(params.spinAngle, ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(normalize((vec4<f32>(normalize(vec3<f32>(((input.Ndc.x * params.tanHalfFov) * params.aspect), (input.Ndc.y * params.tanHalfFov), -1.0)), 0.0) * params.invView).xyz), params.time, (params.strength * 0.550000011920929)));
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var ds: vec3<f32> = ShaderGen_Starry_spinSky_eoQlO9Us8SmDHqY1GGZElFBnP38(params.spinAngle, ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(normalize((vec4<f32>(normalize(vec3<f32>(((wgsl_in.Ndc.x * params.tanHalfFov) * params.aspect), (wgsl_in.Ndc.y * params.tanHalfFov), -1.0)), 0.0) * params.invView).xyz), params.time, (params.strength * 0.550000011920929)));
     var n: f32 = ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(((ds * 2.5999999046325684) + vec3<f32>(0.0, 0.0, (params.time * 0.012000000104308128))));
-    output.Colors = vec4<f32>((((mix(vec3<f32>(0.009999999776482582, 0.02199999988079071, 0.057999998331069946), vec3<f32>(0.01600000075995922, 0.07500000298023224, 0.125), ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.2199999988079071, 0.7200000286102295, n)) + ((vec3<f32>(0.46000000834465027, 0.36000001430511475, 0.10999999940395355) * pow((ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.4000000059604645, 0.7799999713897705, n) * (0.550000011920929 + (0.44999998807907104 * ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(((ds * 5.300000190734863) + vec3<f32>(7.300000190734863, 1.7000000476837158, 4.099999904632568)))))), 2.4000000953674316)) * 0.20000000298023224)) * (0.3499999940395355 + (0.6499999761581421 * clamp(params.flux, 0.0, 1.0)))) + (vec3<f32>(0.5199999809265137, 0.5799999833106995, 0.6600000262260437) * (max(0.0, (params.flux - 1.0)) * 0.05000000074505806))), 1.0);
-    return output;
+    wgsl_out.Colors = vec4<f32>((((mix(vec3<f32>(0.009999999776482582, 0.02199999988079071, 0.057999998331069946), vec3<f32>(0.01600000075995922, 0.07500000298023224, 0.125), ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.2199999988079071, 0.7200000286102295, n)) + ((vec3<f32>(0.46000000834465027, 0.36000001430511475, 0.10999999940395355) * pow((ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.4000000059604645, 0.7799999713897705, n) * (0.550000011920929 + (0.44999998807907104 * ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(((ds * 5.300000190734863) + vec3<f32>(7.300000190734863, 1.7000000476837158, 4.099999904632568)))))), 2.4000000953674316)) * 0.20000000298023224)) * (0.3499999940395355 + (0.6499999761581421 * clamp(params.flux, 0.0, 1.0)))) + (vec3<f32>(0.5199999809265137, 0.5799999833106995, 0.6600000262260437) * (max(0.0, (params.flux - 1.0)) * 0.05000000074505806))), 1.0);
+    return wgsl_out;
 }
-
 
 """
 

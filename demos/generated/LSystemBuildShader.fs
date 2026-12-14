@@ -16,6 +16,13 @@ struct ShaderGen_LSystem_Segment {
     chain: i32,
 };
 
+struct ShaderGen_LSystem_Bounds {
+    minX: f32,
+    maxX: f32,
+    minY: f32,
+    maxY: f32,
+};
+
 struct ShaderGen_LSystem_StackEntry {
     px: f32,
     py: f32,
@@ -23,13 +30,6 @@ struct ShaderGen_LSystem_StackEntry {
     parent: i32,
     parentAngle: f32,
     depth: f32,
-};
-
-struct ShaderGen_LSystem_Bounds {
-    minX: f32,
-    maxX: f32,
-    minY: f32,
-    maxY: f32,
 };
 
 struct ParamsData {
@@ -44,21 +44,21 @@ struct ParamsData {
 @group(0) @binding(4) var<storage, read_write> _meta: array<u32>;
 @group(0) @binding(5) var<storage, read_write> segments: array<ShaderGen_LSystem_Segment>;
 @group(0) @binding(6) var<storage, read_write> stack: array<ShaderGen_LSystem_StackEntry>;
-var<private> cs_global_id: vec3<u32>;
-var<private> cs_local_id: vec3<u32>;
-var<private> cs_local_index: u32;
-var<private> cs_workgroup_id: vec3<u32>;
-var<private> cs_num_workgroups: vec3<u32>;
-const cs_workgroup_size = vec3<i32>(1, 1, 1);
+var<private> wgsl_global_id: vec3<u32>;
+var<private> wgsl_local_id: vec3<u32>;
+var<private> wgsl_local_index: u32;
+var<private> wgsl_workgroup_id: vec3<u32>;
+var<private> wgsl_num_workgroups: vec3<u32>;
+const wgsl_workgroup_size = vec3<i32>(1, 1, 1);
 
 @compute
 @workgroup_size(1, 1, 1)
-fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(local_invocation_id) cs_local_id_in: vec3<u32>, @builtin(local_invocation_index) cs_local_index_in: u32, @builtin(workgroup_id) cs_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) cs_num_workgroups_in: vec3<u32>) {
-    cs_global_id = cs_global_id_in;
-    cs_local_id = cs_local_id_in;
-    cs_local_index = cs_local_index_in;
-    cs_workgroup_id = cs_workgroup_id_in;
-    cs_num_workgroups = cs_num_workgroups_in;
+fn cs_main(@builtin(global_invocation_id) wgsl_global_id_in: vec3<u32>, @builtin(local_invocation_id) wgsl_local_id_in: vec3<u32>, @builtin(local_invocation_index) wgsl_local_index_in: u32, @builtin(workgroup_id) wgsl_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) wgsl_num_workgroups_in: vec3<u32>) {
+    wgsl_global_id = wgsl_global_id_in;
+    wgsl_local_id = wgsl_local_id_in;
+    wgsl_local_index = wgsl_local_index_in;
+    wgsl_workgroup_id = wgsl_workgroup_id_in;
+    wgsl_num_workgroups = wgsl_num_workgroups_in;
     bufA[0] = 88u;
     var len: i32 = 1;
     var last: i32 = (i32(params.depth) - 1);
@@ -205,7 +205,6 @@ fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(l
     _meta[0] = u32(segCount);
     bounds[0] = ShaderGen_LSystem_Bounds(minX, maxX, minY, maxY);
 }
-
 
 """
 

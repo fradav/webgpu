@@ -3,6 +3,8 @@
 module FlowerShader
 
 let code = """
+diagnostic(off, derivative_uniformity);
+
 struct GlobalsData {
     dirI: f32,
     exposure: f32,
@@ -18,36 +20,15 @@ struct GlobalsData {
 };
 @group(0) @binding(0) var<uniform> globals: GlobalsData;
 
-@group(0) @binding(1) var noiseTEX: texture_2d<f32>;
-@group(0) @binding(2) var noiseSAM: sampler;
-
-struct vs_main_input {
-    @location(0) Nrm: vec3<f32>,
-    @location(1) Pos: vec3<f32>,
-};
-
-struct vs_main_output {
-    @location(0) Nrm: vec3<f32>,
-    @builtin(position) Positions: vec4<f32>,
-    @location(1) ViewPos: vec3<f32>,
-};
-
-@vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var vp: vec4<f32> = (vec4<f32>(input.Pos, 1.0) * globals.view);
-    output.Nrm = (vec4<f32>(input.Nrm, 0.0) * globals.view).xyz;
-    output.Positions = (vp * globals.proj);
-    output.ViewPos = vp.xyz;
-    return output;
-}
+@group(0) @binding(1) var noiseTexture: texture_2d<f32>;
+@group(0) @binding(2) var noiseSampler: sampler;
 
 fn ShaderGen_Flower_uvSmooth_M4MzhW7xNR_QJK0O1x3mgsnXrMo(uv: vec2<f32>, res: vec2<f32>) -> vec2<f32> {
     return (uv + (((0.6000000238418579 * vec2<f32>(sin(((uv.x * res.x) * 6.2831854820251465)), sin(((uv.y * res.y) * 6.2831854820251465)))) / 6.2831854820251465) / res));
 }
 
 fn ShaderGen_Flower_getRand_zqfNXFhqjrpwXr6XFwEmZAPoUpo(pos: vec2<f32>) -> vec4<f32> {
-    return textureSampleLevel(noiseTEX, noiseSAM, ShaderGen_Flower_uvSmooth_M4MzhW7xNR_QJK0O1x3mgsnXrMo((pos / globals.noiseSize), globals.noiseSize), 0.0);
+    return textureSampleLevel(noiseTexture, noiseSampler, ShaderGen_Flower_uvSmooth_M4MzhW7xNR_QJK0O1x3mgsnXrMo((pos / globals.noiseSize), globals.noiseSize), 0.0);
 }
 
 fn ShaderGen_Flower_texh_Y7FrH_JWv75nRy2MwzxU7PmdbWA(p: vec2<f32>, lum: f32) -> f32 {
@@ -77,6 +58,27 @@ fn ShaderGen_Flower_texcube_F5VjGQzHPB4dkk_OIofkLIQmqkk(p: vec3<f32>, n: vec3<f3
     return dot(v, vec3<f32>((n.x * n.x), (n.y * n.y), (n.z * n.z)));
 }
 
+struct vs_main_input {
+    @location(0) Nrm: vec3<f32>,
+    @location(1) Pos: vec3<f32>,
+};
+
+struct vs_main_output {
+    @location(0) Nrm: vec3<f32>,
+    @builtin(position) Positions: vec4<f32>,
+    @location(1) ViewPos: vec3<f32>,
+};
+
+@vertex
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var vp: vec4<f32> = (vec4<f32>(wgsl_in.Pos, 1.0) * globals.view);
+    wgsl_out.Nrm = (vec4<f32>(wgsl_in.Nrm, 0.0) * globals.view).xyz;
+    wgsl_out.Positions = (vp * globals.proj);
+    wgsl_out.ViewPos = vp.xyz;
+    return wgsl_out;
+}
+
 struct fs_main_input {
     @location(0) Nrm: vec3<f32>,
     @location(1) ViewPos: vec3<f32>,
@@ -87,14 +89,13 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var n: vec3<f32> = normalize(input.Nrm);
-    var line: f32 = ShaderGen_Flower_texcube_F5VjGQzHPB4dkk_OIofkLIQmqkk((globals.scale * input.ViewPos), n, (3.0 * dot(((((mix(globals.groundColor, globals.skyColor, ((0.5 * dot(n, normalize((vec4<f32>(0.0, 1.0, 0.0, 0.0) * globals.view).xyz))) + 0.5)) * globals.hemiI) + vec3<f32>((max(0.0, dot(n, normalize((vec4<f32>(globals.lightDir, 0.0) * globals.view).xyz))) * globals.dirI))) * 0.06869126856327057) * globals.exposure), vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464))), 0.39269909262657166);
-    output.Colors = vec4<f32>(line, line, line, 1.0);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var n: vec3<f32> = normalize(wgsl_in.Nrm);
+    var line: f32 = ShaderGen_Flower_texcube_F5VjGQzHPB4dkk_OIofkLIQmqkk((globals.scale * wgsl_in.ViewPos), n, (3.0 * dot(((((mix(globals.groundColor, globals.skyColor, ((0.5 * dot(n, normalize((vec4<f32>(0.0, 1.0, 0.0, 0.0) * globals.view).xyz))) + 0.5)) * globals.hemiI) + vec3<f32>((max(0.0, dot(n, normalize((vec4<f32>(globals.lightDir, 0.0) * globals.view).xyz))) * globals.dirI))) * 0.06869126856327057) * globals.exposure), vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464))), 0.39269909262657166);
+    wgsl_out.Colors = vec4<f32>(line, line, line, 1.0);
+    return wgsl_out;
 }
-
 
 """
 
@@ -123,13 +124,13 @@ let offsets : Map<string, int> =
 /// (name, group, binding) for each texture.
 let textures : (string * int * int) list =
     [
-        "noiseTEX", 0, 1
+        "noiseTexture", 0, 1
     ]
 
 /// (name, group, binding) for each sampler.
 let samplers : (string * int * int) list =
     [
-        "noiseSAM", 0, 2
+        "noiseSampler", 0, 2
     ]
 
 /// Uniform buffers: (scope, group, binding, size, field name -> byte offset).

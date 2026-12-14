@@ -117,7 +117,7 @@ Source: [`tools/ShaderGen/Flower.fs`](tools/ShaderGen/Flower.fs) → [`demos/js/
 | 144 | `skyColor` | hemisphere upper colour (linear) |
 | 160 | `view` | world → view |
 
-Bindings: `globals` `@0`, `noiseTEX` `@1`, `noiseSAM` `@2`, all in group 0.
+Bindings: `globals` `@0`, `noiseTexture` `@1`, `noiseSampler` `@2`, all in group 0.
 
 ### Vertex stage: go to view space
 

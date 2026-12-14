@@ -3,6 +3,15 @@
 module LSystemShader
 
 let code = """
+diagnostic(off, derivative_uniformity);
+
+struct ShaderGen_LSystem_Bounds {
+    minX: f32,
+    maxX: f32,
+    minY: f32,
+    maxY: f32,
+};
+
 struct ShaderGen_LSystem_AnimSegment {
     ax: f32,
     ay: f32,
@@ -10,13 +19,6 @@ struct ShaderGen_LSystem_AnimSegment {
     by: f32,
     depth: f32,
     order: f32,
-};
-
-struct ShaderGen_LSystem_Bounds {
-    minX: f32,
-    maxX: f32,
-    minY: f32,
-    maxY: f32,
 };
 
 struct ParamsData {
@@ -39,9 +41,9 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var seg: ShaderGen_LSystem_AnimSegment = animated[i32(input.InstanceId)];
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var seg: ShaderGen_LSystem_AnimSegment = animated[i32(wgsl_in.InstanceId)];
     var b: ShaderGen_LSystem_Bounds = bounds[0];
     var centerX: f32 = (0.5 * (b.minX + b.maxX));
     var centerY: f32 = (0.5 * (b.minY + b.maxY));
@@ -56,9 +58,9 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     var dirY: f32 = (dy * inv);
     var t: f32 = clamp((seg.depth / max(1.0, params.maxDepth)), 0.0, 1.0);
     var w: f32 = select(0.0, (0.0044999998062849045 * (1.0 - (0.6499999761581421 * t))), (len > 9.999999974752427E-07));
-    output.Color = mix(vec3<f32>(0.5199999809265137, 0.6399999856948853, 0.3400000035762787), vec3<f32>(0.8199999928474426, 0.8999999761581421, 0.6200000047683716), t);
-    output.Positions = vec4<f32>(((ax + (dirX * (input.Corner.x * len))) + ((-dirY) * (input.Corner.y * w))), ((ay + (dirY * (input.Corner.x * len))) + (dirX * (input.Corner.y * w))), 0.0, 1.0);
-    return output;
+    wgsl_out.Color = mix(vec3<f32>(0.5199999809265137, 0.6399999856948853, 0.3400000035762787), vec3<f32>(0.8199999928474426, 0.8999999761581421, 0.6200000047683716), t);
+    wgsl_out.Positions = vec4<f32>(((ax + (dirX * (wgsl_in.Corner.x * len))) + ((-dirY) * (wgsl_in.Corner.y * w))), ((ay + (dirY * (wgsl_in.Corner.x * len))) + (dirX * (wgsl_in.Corner.y * w))), 0.0, 1.0);
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -70,12 +72,11 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    output.Colors = vec4<f32>(input.Color, 1.0);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    wgsl_out.Colors = vec4<f32>(wgsl_in.Color, 1.0);
+    return wgsl_out;
 }
-
 
 """
 

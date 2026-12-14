@@ -31,7 +31,10 @@ Done:
   on `v*` tags, Pages deployment
 - published `Fable.Browser.WebGPU 0.1.0` on GitHub Packages
 - demos and docs live at <https://fradav.github.io/webgpu/>
-- FShade WGSL backend fork + PR: <https://github.com/krauthaufen/FShade/pull/41>
+- FShade WGSL backend merged upstream: <https://github.com/krauthaufen/FShade/pull/41>
+  (maintainer revisions: backend independent of FShade.GLSL, type-driven
+  intrinsics, own sampler splitting, Dawn-validated tests; integrated and the
+  demos re-verified against the merged code)
 
 Open:
 - upstream contribution to fable-browser: swap NuGet refs for `ProjectReference`s

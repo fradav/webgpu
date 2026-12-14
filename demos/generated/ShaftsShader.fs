@@ -3,6 +3,8 @@
 module ShaftsShader
 
 let code = """
+diagnostic(off, derivative_uniformity);
+
 struct GlobalsData {
     camPos: vec3<f32>,
     lightDir: vec3<f32>,
@@ -12,7 +14,6 @@ struct GlobalsData {
     view: mat4x4<f32>,
 };
 @group(0) @binding(0) var<uniform> globals: GlobalsData;
-
 
 struct vs_main_input {
     @location(0) Center: vec3<f32>,
@@ -27,15 +28,15 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
     var l: vec3<f32> = normalize(globals.lightDir);
     var axis: vec3<f32> = normalize(vec3<f32>(l.x, -1.0, l.z));
-    var raw: vec3<f32> = cross(axis, normalize((globals.camPos - input.Center)));
-    output.Local = input.Corner;
-    output.Positions = ((vec4<f32>(((input.Center + (normalize(select(raw, vec3<f32>(1.0, 0.0, 0.0), (dot(raw, raw) < 9.999999974752427E-07))) * (input.Corner.x * (0.1599999964237213 + (fract((input.Seed * 7.300000190734863)) * 0.25999999046325684))))) + (axis * ((input.Corner.y * 3.5) * 0.5))), 1.0) * globals.view) * globals.proj);
-    output.Seed = input.Seed;
-    return output;
+    var raw: vec3<f32> = cross(axis, normalize((globals.camPos - wgsl_in.Center)));
+    wgsl_out.Local = wgsl_in.Corner;
+    wgsl_out.Positions = ((vec4<f32>(((wgsl_in.Center + (normalize(select(raw, vec3<f32>(1.0, 0.0, 0.0), (dot(raw, raw) < 9.999999974752427E-07))) * (wgsl_in.Corner.x * (0.1599999964237213 + (fract((wgsl_in.Seed * 7.300000190734863)) * 0.25999999046325684))))) + (axis * ((wgsl_in.Corner.y * 3.5) * 0.5))), 1.0) * globals.view) * globals.proj);
+    wgsl_out.Seed = wgsl_in.Seed;
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -48,14 +49,13 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var across: f32 = (1.0 - abs(input.Local.x));
-    var a: f32 = ((((globals.shaftI * 0.23999999463558197) * (across * across)) * (0.30000001192092896 + (0.699999988079071 * smoothstep(-1.0, 1.0, input.Local.y)))) * (0.550000011920929 + (0.44999998807907104 * sin((((input.Local.x * 3.4000000953674316) + (input.Seed * 21.0)) + (globals.time * 0.699999988079071))))));
-    output.Colors = vec4<f32>((vec3<f32>(0.6200000047683716, 0.8600000143051147, 0.9800000190734863) * a), a);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var across: f32 = (1.0 - abs(wgsl_in.Local.x));
+    var a: f32 = ((((globals.shaftI * 0.23999999463558197) * (across * across)) * (0.30000001192092896 + (0.699999988079071 * smoothstep(-1.0, 1.0, wgsl_in.Local.y)))) * (0.550000011920929 + (0.44999998807907104 * sin((((wgsl_in.Local.x * 3.4000000953674316) + (wgsl_in.Seed * 21.0)) + (globals.time * 0.699999988079071))))));
+    wgsl_out.Colors = vec4<f32>((vec3<f32>(0.6200000047683716, 0.8600000143051147, 0.9800000190734863) * a), a);
+    return wgsl_out;
 }
-
 
 """
 

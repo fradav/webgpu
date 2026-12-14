@@ -29,12 +29,12 @@ struct ParamsData {
 @group(0) @binding(0) var<uniform> params: ParamsData;
 
 @group(0) @binding(1) var<storage, read_write> pixels: array<vec4<f32>>;
-var<private> cs_global_id: vec3<u32>;
-var<private> cs_local_id: vec3<u32>;
-var<private> cs_local_index: u32;
-var<private> cs_workgroup_id: vec3<u32>;
-var<private> cs_num_workgroups: vec3<u32>;
-const cs_workgroup_size = vec3<i32>(8, 8, 1);
+var<private> wgsl_global_id: vec3<u32>;
+var<private> wgsl_local_id: vec3<u32>;
+var<private> wgsl_local_index: u32;
+var<private> wgsl_workgroup_id: vec3<u32>;
+var<private> wgsl_num_workgroups: vec3<u32>;
+const wgsl_workgroup_size = vec3<i32>(8, 8, 1);
 
 fn ShaderGen_Raytrace_triangle_p3KsyFdlWB6oNVNfr2EpD0006nGY(x: f32) -> f32 {
     return (1.0 - (4.0 * abs((fract(x) - 0.5))));
@@ -122,13 +122,13 @@ fn ShaderGen_Raytrace_sky_00rXafML8teuNWfaNUBT00PRuyOxI(rd: vec3<f32>) -> vec3<f
 
 @compute
 @workgroup_size(8, 8, 1)
-fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(local_invocation_id) cs_local_id_in: vec3<u32>, @builtin(local_invocation_index) cs_local_index_in: u32, @builtin(workgroup_id) cs_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) cs_num_workgroups_in: vec3<u32>) {
-    cs_global_id = cs_global_id_in;
-    cs_local_id = cs_local_id_in;
-    cs_local_index = cs_local_index_in;
-    cs_workgroup_id = cs_workgroup_id_in;
-    cs_num_workgroups = cs_num_workgroups_in;
-    var gid: vec3<i32> = vec3<i32>(cs_global_id);
+fn cs_main(@builtin(global_invocation_id) wgsl_global_id_in: vec3<u32>, @builtin(local_invocation_id) wgsl_local_id_in: vec3<u32>, @builtin(local_invocation_index) wgsl_local_index_in: u32, @builtin(workgroup_id) wgsl_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) wgsl_num_workgroups_in: vec3<u32>) {
+    wgsl_global_id = wgsl_global_id_in;
+    wgsl_local_id = wgsl_local_id_in;
+    wgsl_local_index = wgsl_local_index_in;
+    wgsl_workgroup_id = wgsl_workgroup_id_in;
+    wgsl_num_workgroups = wgsl_num_workgroups_in;
+    var gid: vec3<i32> = vec3<i32>(wgsl_global_id);
     var w: i32 = i32(params.width);
     var h: i32 = i32(params.height);
     if (((gid.x < w) && (gid.y < h))) {
@@ -167,7 +167,6 @@ fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(l
         pixels[((gid.y * w) + gid.x)] = vec4<f32>(col, 1.0);
     }
 }
-
 
 """
 

@@ -3,6 +3,8 @@
 module RaytracePresentHdrShader
 
 let code = """
+diagnostic(off, derivative_uniformity);
+
 struct ParamsData {
     height: f32,
     width: f32,
@@ -21,13 +23,13 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var x: f32 = select(select(-1.0, 3.0, (i32(input.VertexId) == 1)), -1.0, (i32(input.VertexId) == 0));
-    var y: f32 = select(select(3.0, -1.0, (i32(input.VertexId) == 1)), -1.0, (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(x, y, 0.0, 1.0);
-    output.UV = vec2<f32>(((x + 1.0) * 0.5), ((1.0 - y) * 0.5));
-    return output;
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var x: f32 = select(select(-1.0, 3.0, (i32(wgsl_in.VertexId) == 1)), -1.0, (i32(wgsl_in.VertexId) == 0));
+    var y: f32 = select(select(3.0, -1.0, (i32(wgsl_in.VertexId) == 1)), -1.0, (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(x, y, 0.0, 1.0);
+    wgsl_out.UV = vec2<f32>(((x + 1.0) * 0.5), ((1.0 - y) * 0.5));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -39,14 +41,13 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
     var w: i32 = i32(params.width);
     var h: i32 = i32(params.height);
-    output.Colors = pixels[((min((h - 1), max(0, i32((input.UV.y * f32(h))))) * w) + min((w - 1), max(0, i32((input.UV.x * f32(w))))))];
-    return output;
+    wgsl_out.Colors = pixels[((min((h - 1), max(0, i32((wgsl_in.UV.y * f32(h))))) * w) + min((w - 1), max(0, i32((wgsl_in.UV.x * f32(w))))))];
+    return wgsl_out;
 }
-
 
 """
 

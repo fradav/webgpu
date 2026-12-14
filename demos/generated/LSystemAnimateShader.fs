@@ -3,15 +3,6 @@
 module LSystemAnimateShader
 
 let code = """
-struct ShaderGen_LSystem_AnimSegment {
-    ax: f32,
-    ay: f32,
-    bx: f32,
-    by: f32,
-    depth: f32,
-    order: f32,
-};
-
 struct ShaderGen_LSystem_Segment {
     ax: f32,
     ay: f32,
@@ -32,6 +23,15 @@ struct ShaderGen_LSystem_Bounds {
     maxY: f32,
 };
 
+struct ShaderGen_LSystem_AnimSegment {
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+    depth: f32,
+    order: f32,
+};
+
 struct ParamsData {
     growth: f32,
     time: f32,
@@ -43,22 +43,22 @@ struct ParamsData {
 @group(0) @binding(2) var<storage, read> bounds: array<ShaderGen_LSystem_Bounds>;
 @group(0) @binding(3) var<storage, read> _meta: array<u32>;
 @group(0) @binding(4) var<storage, read> segments: array<ShaderGen_LSystem_Segment>;
-var<private> cs_global_id: vec3<u32>;
-var<private> cs_local_id: vec3<u32>;
-var<private> cs_local_index: u32;
-var<private> cs_workgroup_id: vec3<u32>;
-var<private> cs_num_workgroups: vec3<u32>;
-const cs_workgroup_size = vec3<i32>(64, 1, 1);
+var<private> wgsl_global_id: vec3<u32>;
+var<private> wgsl_local_id: vec3<u32>;
+var<private> wgsl_local_index: u32;
+var<private> wgsl_workgroup_id: vec3<u32>;
+var<private> wgsl_num_workgroups: vec3<u32>;
+const wgsl_workgroup_size = vec3<i32>(64, 1, 1);
 
 @compute
 @workgroup_size(64, 1, 1)
-fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(local_invocation_id) cs_local_id_in: vec3<u32>, @builtin(local_invocation_index) cs_local_index_in: u32, @builtin(workgroup_id) cs_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) cs_num_workgroups_in: vec3<u32>) {
-    cs_global_id = cs_global_id_in;
-    cs_local_id = cs_local_id_in;
-    cs_local_index = cs_local_index_in;
-    cs_workgroup_id = cs_workgroup_id_in;
-    cs_num_workgroups = cs_num_workgroups_in;
-    var i: i32 = vec3<i32>(cs_global_id).x;
+fn cs_main(@builtin(global_invocation_id) wgsl_global_id_in: vec3<u32>, @builtin(local_invocation_id) wgsl_local_id_in: vec3<u32>, @builtin(local_invocation_index) wgsl_local_index_in: u32, @builtin(workgroup_id) wgsl_workgroup_id_in: vec3<u32>, @builtin(num_workgroups) wgsl_num_workgroups_in: vec3<u32>) {
+    wgsl_global_id = wgsl_global_id_in;
+    wgsl_local_id = wgsl_local_id_in;
+    wgsl_local_index = wgsl_local_index_in;
+    wgsl_workgroup_id = wgsl_workgroup_id_in;
+    wgsl_num_workgroups = wgsl_num_workgroups_in;
+    var i: i32 = vec3<i32>(wgsl_global_id).x;
     var count: i32 = i32(_meta[0]);
     if ((i < count)) {
         var seg: ShaderGen_LSystem_Segment = segments[i];
@@ -103,7 +103,6 @@ fn cs_main(@builtin(global_invocation_id) cs_global_id_in: vec3<u32>, @builtin(l
         animated[i] = ShaderGen_LSystem_AnimSegment(0.0, 0.0, 0.0, 0.0, 0.0, 1000000000.0);
     }
 }
-
 
 """
 

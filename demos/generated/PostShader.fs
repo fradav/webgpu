@@ -3,16 +3,26 @@
 module PostShader
 
 let code = """
+diagnostic(off, derivative_uniformity);
+
 struct GlobalsData {
     outline: f32,
     texelSize: vec2<f32>,
 };
 @group(0) @binding(0) var<uniform> globals: GlobalsData;
 
-@group(0) @binding(1) var diffuseTEX: texture_2d<f32>;
-@group(0) @binding(2) var normalsTEX: texture_2d<f32>;
-@group(0) @binding(3) var diffuseSAM: sampler;
-@group(0) @binding(4) var normalsSAM: sampler;
+@group(0) @binding(1) var diffuseTexture: texture_2d<f32>;
+@group(0) @binding(2) var normalsTexture: texture_2d<f32>;
+@group(0) @binding(3) var diffuseSampler: sampler;
+@group(0) @binding(4) var normalsSampler: sampler;
+
+fn ShaderGen_Post_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
+    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
+}
+
+fn ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE(uv: vec2<f32>) -> f32 {
+    return ShaderGen_Post_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(normalsTexture, normalsSampler, uv, 0.0).xyz);
+}
 
 struct vs_main_input {
     @builtin(vertex_index) VertexId: u32,
@@ -24,20 +34,12 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(input.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(input.VertexId) == 0));
-    output.Positions = vec4<f32>(p, 0.0, 1.0);
-    output.Uv = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
-    return output;
-}
-
-fn ShaderGen_Post_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(c: vec3<f32>) -> f32 {
-    return dot(c, vec3<f32>(0.29899999499320984, 0.5870000123977661, 0.11400000005960464));
-}
-
-fn ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE(uv: vec2<f32>) -> f32 {
-    return ShaderGen_Post_luma_D21MiOzhEBp9EbWoJU5Yb00FUDZo(textureSampleLevel(normalsTEX, normalsSAM, uv, 0.0).xyz);
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var p: vec2<f32> = select(select(vec2<f32>(-1.0, 3.0), vec2<f32>(3.0, -1.0), (i32(wgsl_in.VertexId) == 1)), vec2<f32>(-1.0, -1.0), (i32(wgsl_in.VertexId) == 0));
+    wgsl_out.Positions = vec4<f32>(p, 0.0, 1.0);
+    wgsl_out.Uv = vec2<f32>(((p.x * 0.5) + 0.5), (0.5 - (p.y * 0.5)));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -49,18 +51,17 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var s00: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(-1.0, -1.0))));
-    var s20: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(1.0, -1.0))));
-    var s02: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(-1.0, 1.0))));
-    var s22: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(1.0, 1.0))));
-    var gx: f32 = (((s20 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(1.0, 0.0)))))) + s22) - ((s00 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(-1.0, 0.0)))))) + s02));
-    var gy: f32 = (((s02 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(0.0, 1.0)))))) + s22) - ((s00 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((input.Uv + (globals.texelSize * vec2<f32>(0.0, -1.0)))))) + s20));
-    output.Colors = vec4<f32>(mix(textureSampleLevel(diffuseTEX, diffuseSAM, input.Uv, 0.0).xyz, vec3<f32>(0.3199999928474426, 0.11999999731779099, 0.20000000298023224), (smoothstep(0.0, 0.029999999329447746, ((gx * gx) + (gy * gy))) * globals.outline)), 1.0);
-    return output;
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var s00: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(-1.0, -1.0))));
+    var s20: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(1.0, -1.0))));
+    var s02: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(-1.0, 1.0))));
+    var s22: f32 = ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(1.0, 1.0))));
+    var gx: f32 = (((s20 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(1.0, 0.0)))))) + s22) - ((s00 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(-1.0, 0.0)))))) + s02));
+    var gy: f32 = (((s02 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(0.0, 1.0)))))) + s22) - ((s00 + (2.0 * ShaderGen_Post_nval_UmFxzKJ3sgd21Kzv7JJtTWsvLBE((wgsl_in.Uv + (globals.texelSize * vec2<f32>(0.0, -1.0)))))) + s20));
+    wgsl_out.Colors = vec4<f32>(mix(textureSampleLevel(diffuseTexture, diffuseSampler, wgsl_in.Uv, 0.0).xyz, vec3<f32>(0.3199999928474426, 0.11999999731779099, 0.20000000298023224), (smoothstep(0.0, 0.029999999329447746, ((gx * gx) + (gy * gy))) * globals.outline)), 1.0);
+    return wgsl_out;
 }
-
 
 """
 
@@ -80,15 +81,15 @@ let offsets : Map<string, int> =
 /// (name, group, binding) for each texture.
 let textures : (string * int * int) list =
     [
-        "diffuseTEX", 0, 1
-        "normalsTEX", 0, 2
+        "diffuseTexture", 0, 1
+        "normalsTexture", 0, 2
     ]
 
 /// (name, group, binding) for each sampler.
 let samplers : (string * int * int) list =
     [
-        "diffuseSAM", 0, 3
-        "normalsSAM", 0, 4
+        "diffuseSampler", 0, 3
+        "normalsSampler", 0, 4
     ]
 
 /// Uniform buffers: (scope, group, binding, size, field name -> byte offset).

@@ -3,6 +3,8 @@
 module StarryShader
 
 let code = """
+diagnostic(off, derivative_uniformity);
+
 struct ShaderGen_Starry_Star {
     dir: vec3<f32>,
     radius: f32,
@@ -64,13 +66,13 @@ struct vs_main_output {
 };
 
 @vertex
-fn vs_main(input: vs_main_input) -> vs_main_output {
-    var output: vs_main_output;
-    var s: ShaderGen_Starry_Star = stars[i32(input.InstanceId)];
+fn vs_main(wgsl_in: vs_main_input) -> vs_main_output {
+    var wgsl_out: vs_main_output;
+    var s: ShaderGen_Starry_Star = stars[i32(wgsl_in.InstanceId)];
     var clip: vec4<f32> = ((vec4<f32>((ShaderGen_Starry_spinSky_eoQlO9Us8SmDHqY1GGZElFBnP38(params.spinAngle, ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(s.dir, params.time, params.strength)) * s.radius), 1.0) * params.view) * params.proj);
     var flux: f32 = ((params.weight * s.lum) / max(9.999999974752427E-07, (s.radius * s.radius)));
     var mag: f32 = clamp((sqrt(flux) * 0.800000011920929), 0.0, 3.0);
-    var sizeClass: f32 = ShaderGen_Starry_hash_VETGLhqR3PY1XKXScYyCWnsOVXU(i32(input.InstanceId), 104);
+    var sizeClass: f32 = ShaderGen_Starry_hash_VETGLhqR3PY1XKXScYyCWnsOVXU(i32(wgsl_in.InstanceId), 104);
     var sigmaPx: f32 = (0.30000001192092896 + (0.029999999329447746 * mag));
     var haloSigma: f32 = min(3.0, ((0.699999988079071 + (0.5 * mag)) * (0.6000000238418579 + (0.8999999761581421 * sizeClass))));
     var outerSigma: f32 = min(8.0, (haloSigma * 2.5));
@@ -78,23 +80,23 @@ fn vs_main(input: vs_main_input) -> vs_main_output {
     var halfPx: f32 = max(4.0, max((3.5 * sigmaPx), max((3.0 * haloSigma), max((3.0 * outerSigma), (3.0 * spikeLen)))));
     var size: vec2<f32> = (params.pixelNdc * halfPx);
     var ndc: vec3<f32> = (clip.xyz / clip.w);
-    output.Color = (s.color * ((2.5 * flux) / (2.5 + flux)));
-    output.Half = halfPx;
-    output.HaloAmp = ((params.haloGain * (0.03999999910593033 + (0.09000000357627869 * mag))) / (0.800000011920929 + (0.4000000059604645 * sizeClass)));
-    output.HaloSigma = haloSigma;
-    output.Local = input.Corner;
-    output.OuterAmp = ((params.haloGain * (0.014999999664723873 + (0.029999999329447746 * mag))) / (1.0 + (0.6000000238418579 * sizeClass)));
-    output.OuterSigma = outerSigma;
+    wgsl_out.Color = (s.color * ((2.5 * flux) / (2.5 + flux)));
+    wgsl_out.Half = halfPx;
+    wgsl_out.HaloAmp = ((params.haloGain * (0.03999999910593033 + (0.09000000357627869 * mag))) / (0.800000011920929 + (0.4000000059604645 * sizeClass)));
+    wgsl_out.HaloSigma = haloSigma;
+    wgsl_out.Local = wgsl_in.Corner;
+    wgsl_out.OuterAmp = ((params.haloGain * (0.014999999664723873 + (0.029999999329447746 * mag))) / (1.0 + (0.6000000238418579 * sizeClass)));
+    wgsl_out.OuterSigma = outerSigma;
     if ((clip.w > 0.0)) {
-        output.Positions = vec4<f32>(((ndc.x + (input.Corner.x * size.x)) * clip.w), ((ndc.y + (input.Corner.y * size.y)) * clip.w), clip.z, clip.w);
+        wgsl_out.Positions = vec4<f32>(((ndc.x + (wgsl_in.Corner.x * size.x)) * clip.w), ((ndc.y + (wgsl_in.Corner.y * size.y)) * clip.w), clip.z, clip.w);
     } else {
-        output.Positions = vec4<f32>(3.0, 3.0, 3.0, 1.0);
+        wgsl_out.Positions = vec4<f32>(3.0, 3.0, 3.0, 1.0);
     }
-    output.Sigma = sigmaPx;
-    output.SpikeAmp = (0.07999999821186066 * max(0.0, (mag - 1.0)));
-    output.SpikeLen = spikeLen;
-    output.SpikeWidth = (0.44999998807907104 + (0.15000000596046448 * mag));
-    return output;
+    wgsl_out.Sigma = sigmaPx;
+    wgsl_out.SpikeAmp = (0.07999999821186066 * max(0.0, (mag - 1.0)));
+    wgsl_out.SpikeLen = spikeLen;
+    wgsl_out.SpikeWidth = (0.44999998807907104 + (0.15000000596046448 * mag));
+    return wgsl_out;
 }
 
 struct fs_main_input {
@@ -116,17 +118,16 @@ struct fs_main_output {
 };
 
 @fragment
-fn fs_main(input: fs_main_input) -> fs_main_output {
-    var output: fs_main_output;
-    var px: vec2<f32> = (input.Local * input.Half);
+fn fs_main(wgsl_in: fs_main_input) -> fs_main_output {
+    var wgsl_out: fs_main_output;
+    var px: vec2<f32> = (wgsl_in.Local * wgsl_in.Half);
     var rPx2: f32 = dot(px, px);
     var sx: f32 = abs(px.x);
     var sy: f32 = abs(px.y);
-    var rad: vec3<f32> = (input.Color * ((exp(((-0.5 * rPx2) / (input.Sigma * input.Sigma))) + ((input.HaloAmp * exp(((-0.5 * rPx2) / (input.HaloSigma * input.HaloSigma)))) + (input.OuterAmp * exp(((-0.5 * rPx2) / (input.OuterSigma * input.OuterSigma)))))) + (input.SpikeAmp * ((exp(((-sx) / input.SpikeLen)) * exp(((-(sy * sy)) / (input.SpikeWidth * input.SpikeWidth)))) + (exp(((-sy) / input.SpikeLen)) * exp(((-(sx * sx)) / (input.SpikeWidth * input.SpikeWidth))))))));
-    output.Colors = vec4<f32>(vec3<f32>((1.0 - exp((-rad.x))), (1.0 - exp((-rad.y))), (1.0 - exp((-rad.z)))), 1.0);
-    return output;
+    var rad: vec3<f32> = (wgsl_in.Color * ((exp(((-0.5 * rPx2) / (wgsl_in.Sigma * wgsl_in.Sigma))) + ((wgsl_in.HaloAmp * exp(((-0.5 * rPx2) / (wgsl_in.HaloSigma * wgsl_in.HaloSigma)))) + (wgsl_in.OuterAmp * exp(((-0.5 * rPx2) / (wgsl_in.OuterSigma * wgsl_in.OuterSigma)))))) + (wgsl_in.SpikeAmp * ((exp(((-sx) / wgsl_in.SpikeLen)) * exp(((-(sy * sy)) / (wgsl_in.SpikeWidth * wgsl_in.SpikeWidth)))) + (exp(((-sy) / wgsl_in.SpikeLen)) * exp(((-(sx * sx)) / (wgsl_in.SpikeWidth * wgsl_in.SpikeWidth))))))));
+    wgsl_out.Colors = vec4<f32>(vec3<f32>((1.0 - exp((-rad.x))), (1.0 - exp((-rad.y))), (1.0 - exp((-rad.z)))), 1.0);
+    return wgsl_out;
 }
-
 
 """
 
