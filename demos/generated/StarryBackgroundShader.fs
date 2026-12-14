@@ -7,6 +7,7 @@ struct ParamsData {
     aspect: f32,
     flux: f32,
     invView: mat4x4<f32>,
+    spinAngle: f32,
     strength: f32,
     tanHalfFov: f32,
     time: f32,
@@ -55,6 +56,11 @@ fn ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(p: vec3<f32>) -> f32 {
     return (((ShaderGen_Starry_vnoise_JkFhqm8gwws4AwejBU0jqbGJoCI(p) * 0.5) + (ShaderGen_Starry_vnoise_JkFhqm8gwws4AwejBU0jqbGJoCI((p * 2.0299999713897705)) * 0.25)) + (ShaderGen_Starry_vnoise_JkFhqm8gwws4AwejBU0jqbGJoCI((p * 4.1209001541137695)) * 0.125));
 }
 
+fn ShaderGen_Starry_spinSky_eoQlO9Us8SmDHqY1GGZElFBnP38(a: f32, v: vec3<f32>) -> vec3<f32> {
+    var c: f32 = cos(a);
+    return (((v * c) + (cross(vec3<f32>(0.44940000772476196, 0.7990000247955322, 0.3995000123977661), v) * sin(a))) + ((vec3<f32>(0.44940000772476196, 0.7990000247955322, 0.3995000123977661) * dot(vec3<f32>(0.44940000772476196, 0.7990000247955322, 0.3995000123977661), v)) * (1.0 - c)));
+}
+
 fn ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(a: f32, b: f32, x: f32) -> f32 {
     var t: f32 = clamp(((x - a) / (b - a)), 0.0, 1.0);
     return ((t * t) * (3.0 - (2.0 * t)));
@@ -75,9 +81,9 @@ struct fs_main_output {
 @fragment
 fn fs_main(input: fs_main_input) -> fs_main_output {
     var output: fs_main_output;
-    var d: vec3<f32> = ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(normalize((vec4<f32>(normalize(vec3<f32>(((input.Ndc.x * params.tanHalfFov) * params.aspect), (input.Ndc.y * params.tanHalfFov), -1.0)), 0.0) * params.invView).xyz), params.time, (params.strength * 0.550000011920929));
-    var n: f32 = ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(((d * 2.5999999046325684) + vec3<f32>(0.0, 0.0, (params.time * 0.012000000104308128))));
-    output.Colors = vec4<f32>((((mix(vec3<f32>(0.009999999776482582, 0.02199999988079071, 0.057999998331069946), vec3<f32>(0.01600000075995922, 0.07500000298023224, 0.125), ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.2199999988079071, 0.7200000286102295, n)) + ((vec3<f32>(0.46000000834465027, 0.36000001430511475, 0.10999999940395355) * pow((ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.4000000059604645, 0.7799999713897705, n) * (0.550000011920929 + (0.44999998807907104 * ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(((d * 5.300000190734863) + vec3<f32>(7.300000190734863, 1.7000000476837158, 4.099999904632568)))))), 2.4000000953674316)) * 0.20000000298023224)) * (0.3499999940395355 + (0.6499999761581421 * clamp(params.flux, 0.0, 1.0)))) + (vec3<f32>(0.5199999809265137, 0.5799999833106995, 0.6600000262260437) * (max(0.0, (params.flux - 1.0)) * 0.05000000074505806))), 1.0);
+    var ds: vec3<f32> = ShaderGen_Starry_spinSky_eoQlO9Us8SmDHqY1GGZElFBnP38(params.spinAngle, ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(normalize((vec4<f32>(normalize(vec3<f32>(((input.Ndc.x * params.tanHalfFov) * params.aspect), (input.Ndc.y * params.tanHalfFov), -1.0)), 0.0) * params.invView).xyz), params.time, (params.strength * 0.550000011920929)));
+    var n: f32 = ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(((ds * 2.5999999046325684) + vec3<f32>(0.0, 0.0, (params.time * 0.012000000104308128))));
+    output.Colors = vec4<f32>((((mix(vec3<f32>(0.009999999776482582, 0.02199999988079071, 0.057999998331069946), vec3<f32>(0.01600000075995922, 0.07500000298023224, 0.125), ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.2199999988079071, 0.7200000286102295, n)) + ((vec3<f32>(0.46000000834465027, 0.36000001430511475, 0.10999999940395355) * pow((ShaderGen_Starry_sstep_yQZxt8EqU3aqW41MR5L6vTQNUnY(0.4000000059604645, 0.7799999713897705, n) * (0.550000011920929 + (0.44999998807907104 * ShaderGen_Starry_fbm_m001MigDrya73P00OUcIHjmT2gGuI(((ds * 5.300000190734863) + vec3<f32>(7.300000190734863, 1.7000000476837158, 4.099999904632568)))))), 2.4000000953674316)) * 0.20000000298023224)) * (0.3499999940395355 + (0.6499999761581421 * clamp(params.flux, 0.0, 1.0)))) + (vec3<f32>(0.5199999809265137, 0.5799999833106995, 0.6600000262260437) * (max(0.0, (params.flux - 1.0)) * 0.05000000074505806))), 1.0);
     return output;
 }
 
@@ -107,7 +113,7 @@ let samplers : (string * int * int) list =
 /// Uniform buffers: (scope, group, binding, size, field name -> byte offset).
 let uniforms : (string * int * int * int * (string * int) list) list =
     [
-        "Params", 0, 0, 96, [ ("aspect", 0); ("flux", 4); ("invView", 16); ("strength", 80); ("tanHalfFov", 84); ("time", 88) ]
+        "Params", 0, 0, 96, [ ("aspect", 0); ("flux", 4); ("invView", 16); ("spinAngle", 80); ("strength", 84); ("tanHalfFov", 88); ("time", 92) ]
     ]
 
 /// Storage buffers: (name, group, binding, access).

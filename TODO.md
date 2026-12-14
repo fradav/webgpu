@@ -99,6 +99,7 @@ Open:
 - [x] (poststack) I really like the pixelate effect, is it possible to make it like like rough brushstrokes, when several "pixel" are linked together ?
 - [ ] (raytracer) add radiosity
 - [x] starry night : stars are not very differentiated, three or two sized points, they should have different halos and size, as they are from different distance, lighting power and light emmiting sphere radius
+- [x] starry night : remove the default turbulent move of the stars, so that it should just like a sky with fixed stars, but enable the turbulent move in the UI
 
 ### Manual items — what was done (2026-12-13, later)
 
@@ -127,6 +128,14 @@ Open:
   `ocean-cube` from the live demos with the GUI and the macOS automation
   banner removed (screen-region capture starting below the banner);
   `index.qmd` is now a 3-column Quarto grid listing with the seven vignettes.
+- **Starry default**: the K41 turbulence now starts at 0, so the stars stay
+  fixed relative to each other; the **turbulence (K41)** slider turns the swirl
+  on. The sky instead turns about a fixed celestial pole like the night sky —
+  a **sky rotation (°/s)** slider (default 0.25, ≈60× the sidereal 15°/h, one
+  turn in ~24 min; 0–2 range), applied to the stars and the background with a
+  host-wrapped angle. Auto-orbit now defaults to 0, so the only default motion
+  is the sidereal turn. The chapter's hero image is the calm sky, and §3 keeps
+  the swirl as a second figure plus a sidereal-rotation subsection.
 - **Poststack brush**: the `pixelate` effect can now chain its cells into
   rough brush dabs. A smooth value-noise field sets a stroke direction that
   neighbouring cells share, `brushLength` elongates the cells along it, and a

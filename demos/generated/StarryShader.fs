@@ -14,6 +14,7 @@ struct ParamsData {
     haloGain: f32,
     pixelNdc: vec2<f32>,
     proj: mat4x4<f32>,
+    spinAngle: f32,
     strength: f32,
     time: f32,
     view: mat4x4<f32>,
@@ -31,6 +32,11 @@ fn ShaderGen_Starry_octave_JXMgFpUpiZ5y00GwrPsXOtln24A(d0: vec3<f32>, freq: f32,
 
 fn ShaderGen_Starry_hash_VETGLhqR3PY1XKXScYyCWnsOVXU(i: i32, k: i32) -> f32 {
     return fract((sin(((f32(i) * 12.989800453186035) + (f32(k) * 78.23300170898438))) * 43758.546875));
+}
+
+fn ShaderGen_Starry_spinSky_eoQlO9Us8SmDHqY1GGZElFBnP38(a: f32, v: vec3<f32>) -> vec3<f32> {
+    var c: f32 = cos(a);
+    return (((v * c) + (cross(vec3<f32>(0.44940000772476196, 0.7990000247955322, 0.3995000123977661), v) * sin(a))) + ((vec3<f32>(0.44940000772476196, 0.7990000247955322, 0.3995000123977661) * dot(vec3<f32>(0.44940000772476196, 0.7990000247955322, 0.3995000123977661), v)) * (1.0 - c)));
 }
 
 fn ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(d0: vec3<f32>, t: f32, amp: f32) -> vec3<f32> {
@@ -61,7 +67,7 @@ struct vs_main_output {
 fn vs_main(input: vs_main_input) -> vs_main_output {
     var output: vs_main_output;
     var s: ShaderGen_Starry_Star = stars[i32(input.InstanceId)];
-    var clip: vec4<f32> = ((vec4<f32>((ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(s.dir, params.time, params.strength) * s.radius), 1.0) * params.view) * params.proj);
+    var clip: vec4<f32> = ((vec4<f32>((ShaderGen_Starry_spinSky_eoQlO9Us8SmDHqY1GGZElFBnP38(params.spinAngle, ShaderGen_Starry_swirl_9sSBGzxxZTR_EDUXd00Vovo6kYIU(s.dir, params.time, params.strength)) * s.radius), 1.0) * params.view) * params.proj);
     var flux: f32 = ((params.weight * s.lum) / max(9.999999974752427E-07, (s.radius * s.radius)));
     var mag: f32 = clamp((sqrt(flux) * 0.800000011920929), 0.0, 3.0);
     var sizeClass: f32 = ShaderGen_Starry_hash_VETGLhqR3PY1XKXScYyCWnsOVXU(i32(input.InstanceId), 104);
@@ -147,7 +153,7 @@ let samplers : (string * int * int) list =
 /// Uniform buffers: (scope, group, binding, size, field name -> byte offset).
 let uniforms : (string * int * int * int * (string * int) list) list =
     [
-        "Params", 0, 0, 176, [ ("haloGain", 0); ("pixelNdc", 8); ("proj", 16); ("strength", 80); ("time", 84); ("view", 96); ("weight", 160) ]
+        "Params", 0, 0, 176, [ ("haloGain", 0); ("pixelNdc", 8); ("proj", 16); ("spinAngle", 80); ("strength", 84); ("time", 88); ("view", 96); ("weight", 160) ]
     ]
 
 /// Storage buffers: (name, group, binding, access).

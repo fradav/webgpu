@@ -4,9 +4,9 @@ title: "6. Starry night — a fractal sky after Nottale"
 
 Page: [`demos/starry.html`](demos/starry.html) · Source: [`demos/StarryDemo.fs`](demos/StarryDemo.fs) · Shaders: [`tools/ShaderGen/Starry.fs`](tools/ShaderGen/Starry.fs)
 
-![a fractal star field with K41 swirls](img/starry.png)
+![a fixed sky of fractal stars](img/starry.png)
 
-This demo turns an inspiration from Laurent Nottale scale-relativity theory into a real-time sky display. The stars are not scattered uniformly: they follow a **fractal number density** between two transition scales, modulated by a log-periodic harmonic, and they live inside a **Big Bang horizon**. A K41 turbulence field bends the whole sky into the arcs of a Van Gogh painting.
+This demo turns an inspiration from Laurent Nottale scale-relativity theory into a real-time sky display. The stars are not scattered uniformly: they follow a **fractal number density** between two transition scales, modulated by a log-periodic harmonic, and they live inside a **Big Bang horizon**. The stars are fixed on the celestial sphere, which turns slowly about a pole like the night sky; a K41 turbulence slider can bend it into the arcs of a Van Gogh painting.
 
 The physics is deliberately visible in the GUI: the fractal dimension `D`, the lower scale `r₀`, the upper scale `r₁`, the horizon, and the harmonic amplitude all resample the distribution. The HUD shows the resulting **Olbers integral** and tells you which regime the sky is in.
 
@@ -71,11 +71,15 @@ let nF    = integrate (fun r -> n r * m r * r * r) rMin hi
 
 ## 3. The K41 swirl
 
-The Van Gogh look is not a texture: it is a **Kolmogorov 1941** velocity field. In K41 the velocity fluctuation at scale `ℓ` scales as `δv ∝ ℓ^(1/3)`, so in Fourier space the amplitude of mode `k` is `∝ k^(-1/3)`. The demo sums three ABC-flow octaves with frequencies `2, 4, 8` and amplitudes
+The Van Gogh look is not a texture: it is a **Kolmogorov 1941** velocity field. The swirl is off by default, so the page loads as a sky of fixed stars; raise **turbulence (K41)** to switch it on. In K41 the velocity fluctuation at scale `ℓ` scales as `δv ∝ ℓ^(1/3)`, so in Fourier space the amplitude of mode `k` is `∝ k^(-1/3)`. The demo sums three ABC-flow octaves with frequencies `2, 4, 8` and amplitudes
 
 ```text
 1, 2^(-1/3), 2^(-2/3)
 ```
+
+With the slider raised, the same sky reads as brushwork:
+
+![the same sky with turbulence raised](img/starry-swirl.png)
 
 ```fsharp
 let off =
@@ -88,6 +92,20 @@ Vec.normalize (d0 + off * amp)
 Each octave is an ABC flow with the radial component removed, so the displacement slides along the sphere instead of changing the star's distance. The same `swirl` function is used by the background and by the star vertex shader, which keeps the arcs coherent across both passes.
 
 The swirl clock is a **time-lapse**: the demo reads one second as roughly a million years, and the temporal frequencies are chosen so that a full swirl period takes a few tens of Myr. Without that convention the motion would look unnaturally fast for stars; with it, the HUD label `time-lapse 1 s ≈ 10⁶ yr` makes the speed part of the model rather than a bug. At real cosmological rates the sky would not change during a session at all.
+
+### Sidereal rotation
+
+The sky also turns about a fixed celestial pole — the Earth's rotation, not a camera trick. The host accumulates `simTime · spin` (degrees per second), wraps it to `[0, 2π)` so the float32 uniform never loses precision, and the shaders apply a Rodrigues rotation to the final direction:
+
+```fsharp
+let spinSky (a : float32) (v : V3f) =
+    let k = V3f(0.4494f, 0.7990f, 0.3995f)   // pole, tilted from the dust band
+    let c = cos a
+    let s = sin a
+    v * c + Vec.cross k v * s + k * (Vec.dot k v) * (1.0f - c)
+```
+
+The same rotation is applied to the star directions and to the background, so the dust band and the stars stay locked together. The slider runs 0–2 °/s; the default 0.25 °/s is about 60× the sidereal rate (15°/h), i.e. a full turn in roughly 24 minutes. Set it to 0 for a still sky.
 
 ---
 
@@ -205,7 +223,8 @@ For the background the situation is the mirror image: the shader computes `vdir 
 - **Lower scale `r₀`** and **upper scale `r₁`**: the ratio is the “Reynolds number” of the fractal. Widening it adds decades of structure.
 - **Big Bang horizon**: lower it until the homogeneous tail disappears. The sky flux meter drops even for `D > 2`.
 - **Harmonic modulation**: raises or lowers the log-periodic density ripples.
-- **Turbulence (K41)**: 0 gives a quiet sky; 1.2 gives strong Van Gogh arcs. The motion is a time-lapse at roughly `1 s ≈ 10⁶ yr` (shown in the HUD), so a swirl takes tens of millions of years of simulated time.
+- **Sky rotation (°/s)**: the sidereal turn about the pole. 0 freezes the sky; 0.25 (the default) is about 60× the real sidereal rate, one turn in ~24 min; 2 is a fast time-lapse.
+- **Turbulence (K41)**: starts at 0, a sky of fixed stars. Raise it to 1.2 for strong Van Gogh arcs. The motion is a time-lapse at roughly `1 s ≈ 10⁶ yr` (shown in the HUD), so a swirl takes tens of millions of years of simulated time.
 - **Auto orbit**: the camera yaw drift, independent of the turbulence clock. Set it to 0 to watch the swirl alone.
 - **Exposure**: the star radiance is tone-mapped per fragment, so this is a display gain, not a change to the distribution.
 - **Drag / wheel / arrows**: look around and change the field of view. `space` pauses the turbulence, `R` resets the camera.

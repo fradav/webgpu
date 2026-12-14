@@ -125,6 +125,7 @@ let private buildPanel (p: obj) : obj[] =
         addSlider gui p "exposure" 0.2 8.0 0.01 |> ignore
         addSlider gui p "halo" 0.0 3.0 0.01 |> named "halo strength" |> ignore
         addSlider gui p "orbit" 0.0 1.0 0.01 |> named "auto orbit" |> ignore
+        addSlider gui p "spin" 0.0 2.0 0.01 |> named "sky rotation (°/s)" |> ignore
         addToggle gui p "paused" |> named "pause" |> ignore
         let cam = addFolder gui "camera"
         let cFov = addSlider cam p "fov" 25.0 100.0 1.0
@@ -445,10 +446,11 @@ let init () = task {
         guiParams?horizon <- defaultHorizon
         guiParams?homogeneous <- defaultHomogeneous
         guiParams?harmonic <- defaultHarmonic
-        guiParams?strength <- 0.45
+        guiParams?strength <- 0.0
+        guiParams?spin <- 0.25
         guiParams?exposure <- 1.0
         guiParams?halo <- 1.0
-        guiParams?orbit <- 0.25
+        guiParams?orbit <- 0.0
         guiParams?fov <- 68.0
         let camCtrls = buildPanel guiParams
         let syncPanel () = for c in camCtrls do updateDisplay c
@@ -571,6 +573,11 @@ let init () = task {
             let exposure : float = guiParams?exposure
             let halo : float = guiParams?halo
             let orbit : float = guiParams?orbit
+            let spin : float = guiParams?spin
+            // Sidereal rotation, wrapped on the host: `spin` is in °/s of
+            // simulated time, and the modulo keeps a float32 uniform precise
+            // no matter how long the session runs.
+            let spinAngle = (simTime * spin * Math.PI / 180.0) % (2.0 * Math.PI)
 
             // Resample the sky when a distribution parameter changes.
             let key = (starCount, d, rMin, rMax, horizon, harmonic, homogeneous)
@@ -633,6 +640,7 @@ let init () = task {
             setField starData starFields "strength" (float32 strength)
             setField starData starFields "weight" (float32 (starWeight * displayGain * exposure))
             setField starData starFields "haloGain" (float32 halo)
+            setField starData starFields "spinAngle" (float32 spinAngle)
             starData.[fieldOffset starFields "pixelNdc" / 4] <- float32 (2.0 / float canvas.width)
             starData.[fieldOffset starFields "pixelNdc" / 4 + 1] <- float32 (2.0 / float canvas.height)
             device.queue.writeBuffer(starParamsBuf, 0., !!starData)
@@ -647,6 +655,7 @@ let init () = task {
             setField bgData bgFields "time" (float32 simTime)
             setField bgData bgFields "strength" (float32 strength)
             setField bgData bgFields "flux" (float32 fluxNorm)
+            setField bgData bgFields "spinAngle" (float32 spinAngle)
             device.queue.writeBuffer(bgParamsBuf, 0., !!bgData)
 
             let enc = device.createCommandEncoder()

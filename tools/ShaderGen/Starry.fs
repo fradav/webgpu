@@ -50,6 +50,7 @@ module Starry =
         member x.aspect : float32 = uniform?Params?aspect
         member x.pixelNdc : V2f = uniform?Params?pixelNdc
         member x.haloGain : float32 = uniform?Params?haloGain
+        member x.spinAngle : float32 = uniform?Params?spinAngle
 
     // ------------------------------------------------------------------
     // Shared helpers
@@ -89,6 +90,16 @@ module Starry =
             + octave d0 4.0f 0.7937005f t
             + octave d0 8.0f 0.6299605f t
         Vec.normalize (d0 + off * amp)
+
+    /// Rotate a sky direction about a fixed celestial pole. The angle is the
+    /// sidereal rotation accumulated on the host, wrapped to [0, 2π) there so
+    /// a float32 uniform never loses precision.
+    [<ReflectedDefinition>]
+    let spinSky (a : float32) (v : V3f) =
+        let k = V3f(0.4494f, 0.7990f, 0.3995f)
+        let c = cos a
+        let s = sin a
+        v * c + Vec.cross k v * s + k * (Vec.dot k v) * (1.0f - c)
 
     [<ReflectedDefinition>]
     let private hash31 (p : V3f) =
@@ -219,8 +230,9 @@ module Starry =
             let wdir = Vec.normalize (uniform.invView * V4f(vdir, 0.0f)).XYZ
 
             let d = swirl wdir uniform.time (uniform.strength * 0.55f)
-            let n = fbm (d * 2.6f + V3f(0.0f, 0.0f, uniform.time * 0.012f))
-            let n2 = fbm (d * 5.3f + V3f(7.3f, 1.7f, 4.1f))
+            let ds = spinSky uniform.spinAngle d
+            let n = fbm (ds * 2.6f + V3f(0.0f, 0.0f, uniform.time * 0.012f))
+            let n2 = fbm (ds * 5.3f + V3f(7.3f, 1.7f, 4.1f))
             let streak = sstep 0.40f 0.78f n * (0.55f + 0.45f * n2)
 
             let deep = V3f(0.010f, 0.022f, 0.058f)
@@ -266,7 +278,8 @@ module Starry =
         vertex {
             let s = uniform.stars.[v.id]
             let d = swirl s.dir uniform.time uniform.strength
-            let wpos = d * s.radius
+            let ds = spinSky uniform.spinAngle d
+            let wpos = ds * s.radius
             let clip = uniform.proj * (uniform.view * V4f(wpos, 1.0f))
             let flux = uniform.weight * s.lum / max 1.0e-6f (s.radius * s.radius)
             let mag = clamp 0.0f 3.0f (sqrt flux * 0.8f)
