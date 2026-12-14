@@ -133,8 +133,8 @@ Open:
   on. The sky instead turns about a fixed celestial pole like the night sky —
   a **sky rotation (°/s)** slider (default 0.25, ≈60× the sidereal 15°/h, one
   turn in ~24 min; 0–2 range), applied to the stars and the background with a
-  host-wrapped angle. Auto-orbit now defaults to 0, so the only default motion
-  is the sidereal turn. The chapter's hero image is the calm sky, and §3 keeps
+  host-wrapped angle. Auto-orbit keeps its 0.25 default, so the page also has
+  a slow camera drift. The chapter's hero image is the calm sky, and §3 keeps
   the swirl as a second figure plus a sidereal-rotation subsection.
 - **Poststack brush**: the `pixelate` effect can now chain its cells into
   rough brush dabs. A smooth value-noise field sets a stroke direction that

@@ -450,7 +450,7 @@ let init () = task {
         guiParams?spin <- 0.25
         guiParams?exposure <- 1.0
         guiParams?halo <- 1.0
-        guiParams?orbit <- 0.0
+        guiParams?orbit <- 0.25
         guiParams?fov <- 68.0
         let camCtrls = buildPanel guiParams
         let syncPanel () = for c in camCtrls do updateDisplay c
