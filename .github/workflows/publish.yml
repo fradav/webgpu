@@ -1,4 +1,4 @@
-name: Publish package
+name: Publish packages
 
 on:
   push:
@@ -12,13 +12,25 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  id-token: write  # OIDC token for nuget.org trusted publishing
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # The golden gate compares the Wgsl.Backend output against the
+      # FShade.WGSL backend; the test project references that repository at
+      # the fixed sibling path ../../../FShade, so it is checked out here and
+      # symlinked into that position.
+      - uses: actions/checkout@v4
+        with:
+          repository: fradav/FShade
+          ref: wgsl-backend
+          path: vendor/FShade
+      - name: Wire the FShade checkout
+        run: ln -s "$GITHUB_WORKSPACE/vendor/FShade" "$GITHUB_WORKSPACE/../../FShade"
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -39,14 +51,27 @@ jobs:
           dotnet tool restore
           dotnet paket restore
 
+      - name: Golden gate (Wgsl.Backend vs FShade.WGSL)
+        run: ./build.sh -t Golden
+
       - name: Build and pack
         run: ./build.sh -t Pack
         env:
           PACK_VERSION: ${{ steps.version.outputs.value }}
 
-      - name: Push to GitHub Packages
+      # Trusted publishing: nuget.org exchanges the OIDC token for a
+      # short-lived API key, no secret stored on GitHub. The policies live on
+      # nuget.org (Fable.Wgsl, Fable.Wgsl.Backend, Fable.Browser.WebGPU ->
+      # this repository and workflow file).
+      - name: NuGet login (OIDC -> short-lived key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: fradav
+
+      - name: Push to nuget.org
         run: |
           dotnet nuget push "nupkg/*.nupkg" \
-            --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
-            --api-key "${{ secrets.GITHUB_TOKEN }}" \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --skip-duplicate

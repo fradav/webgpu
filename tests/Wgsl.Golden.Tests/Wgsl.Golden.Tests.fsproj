@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableExpectoTestingPlatformIntegration>true</EnableExpectoTestingPlatformIntegration>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <OutputType>Exe</OutputType>
+    <!-- dev-only parity harness; excluded from the Test target glob
+         (src/**/*.Tests.fsproj) because it hard-requires a local FShade
+         clone next to this repo. Run it with the FAKE Golden target. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../spike/StarryBackground.fs" />
+    <Compile Include="../../spike/StarryBuild.fs" />
+    <Compile Include="../../spike/StarryStars.fs" />
+    <Compile Include="../../spike/OceanShaders.fs" />
+    <Compile Include="../../spike/LSystemShaders.fs" />
+    <Compile Include="../../spike/FlowerShaders.fs" />
+    <Compile Include="../../spike/RaytraceShaders.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Wgsl.Backend\Wgsl.Backend.fsproj" />
+    <ProjectReference Include="..\..\..\FShade\src\Libs\FShade.WGSL\FShade.WGSL.fsproj" />
+  </ItemGroup>
+  <Import Project="..\..\.paket\Paket.Restore.targets" />
+</Project>

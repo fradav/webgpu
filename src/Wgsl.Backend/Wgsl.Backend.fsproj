@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Fable.Wgsl.Backend</PackageId>
+    <Version>0.1.0</Version>
+    <PackageVersion>0.1.0</PackageVersion>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Description>WGSL assembler for the Fable.Wgsl DSL: ports the FShade.WGSL backend (types, layout, intrinsics, assembly) so shader modules can be assembled to WGSL entirely in Fable.</Description>
+    <Authors>fradav</Authors>
+    <PackageTags>fable;fsharp;wgsl;shader;fable-javascript</PackageTags>
+    <RepositoryUrl>https://github.com/fradav/webgpu</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Port of the FShade.WGSL assembler (see JOURNAL.md). Phase 2 verifies
+         it against the host on .NET via the golden tests; Fable compatibility
+         (Regex flags, float formatting) is the phase-3 gate, which is why it
+         is not part of the Fable-compiled src/Wgsl project. -->
+  </PropertyGroup>
+  <!-- Source package under fable/, like src/Wgsl and src/WebGPU. The
+       ProjectReference to Wgsl stays in the packed fsproj and resolves
+       through the consumer's package graph (the Fable.React pattern). -->
+  <ItemGroup>
+    <None Include="Wgsl.Backend.fsproj;WgslKeywords.fs;WgslConfig.fs;WgslTypes.fs;WgslIntrinsics.fs;WgslAnalysis.fs;WgslLayout.fs;WgslEmit.fs;WgslAssemble.fs" Pack="true" PackagePath="fable/" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="WgslKeywords.fs" />
+    <Compile Include="WgslConfig.fs" />
+    <Compile Include="WgslTypes.fs" />
+    <Compile Include="WgslIntrinsics.fs" />
+    <Compile Include="WgslAnalysis.fs" />
+    <Compile Include="WgslLayout.fs" />
+    <Compile Include="WgslEmit.fs" />
+    <Compile Include="WgslAssemble.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Wgsl\Wgsl.fsproj" />
+  </ItemGroup>
+  <Import Project="..\..\.paket\Paket.Restore.targets" />
+</Project>

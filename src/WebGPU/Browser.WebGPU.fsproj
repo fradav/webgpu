@@ -17,6 +17,13 @@
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
+  <!-- Fable consumers compile from sources: ship them under fable/ in the nupkg
+       (the lib dll alone cannot serve member calls like extension members).
+       Fable only recognizes the package as a source package when fable/ contains
+       an fsproj (Fable.Compiler/ProjectCracker.fs), so pack the project file too. -->
+  <ItemGroup>
+    <None Include="Browser.WebGPU.fsproj;Browser.WebGPU.Enums.fs;Browser.WebGPU.Types.fs;Browser.WebGPU.Api.fs" Pack="true" PackagePath="fable/" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="Browser.WebGPU.Enums.fs" />
     <Compile Include="Browser.WebGPU.Types.fs" />

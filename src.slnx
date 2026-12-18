@@ -1,15 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/WebGPU/Browser.WebGPU.fsproj" />
-  </Folder>
-  <Folder Name="/demos/">
-    <Project Path="demos/OceanCube.fsproj" />
-    <Project Path="demos/WaterDemo.fsproj" />
-    <Project Path="demos/FlowerDemo.fsproj" />
-    <Project Path="demos/LSystemDemo.fsproj" />
-    <Project Path="demos/RaytraceDemo.fsproj" />
-    <Project Path="demos/StarryDemo.fsproj" />
-    <Project Path="demos/PoststackDemo.fsproj" />
+    <Project Path="src/Wgsl/Wgsl.fsproj" />
+    <Project Path="src/Wgsl.Backend/Wgsl.Backend.fsproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Samples.fsproj" />

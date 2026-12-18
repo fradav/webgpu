@@ -1,5 +1,6 @@
 bin/
 obj/
+build/
 .fake/
 paket-files/
 packages/

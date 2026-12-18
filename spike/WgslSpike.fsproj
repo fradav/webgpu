@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- Phase-0 spike: Fable-only consumer, run via the spike target in Build.fs
+         (or dotnet fable + deno). Not part of src.slnx. See JOURNAL.md. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="StarryBackground.fs" />
+    <Compile Include="StarryBuild.fs" />
+    <Compile Include="StarryStars.fs" />
+    <Compile Include="OceanShaders.fs" />
+    <Compile Include="LSystemShaders.fs" />
+    <Compile Include="FlowerShaders.fs" />
+    <Compile Include="RaytraceShaders.fs" />
+    <Compile Include="StarryBackgroundSpike.fs" />
+    <ProjectReference Include="../src/Wgsl/Wgsl.fsproj" />
+    <ProjectReference Include="../src/Wgsl.Backend/Wgsl.Backend.fsproj" />
+  </ItemGroup>
+  <Import Project="..\.paket\Paket.Restore.targets" />
+</Project>

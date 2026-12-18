@@ -23,8 +23,5 @@ jobs:
       - name: Build (Release)
         run: ./build.sh -t BuildRelease
 
-      - name: Transpile demos with Fable
-        run: ./build.sh -t Fable
-
       - name: Pack
         run: ./build.sh -t Pack

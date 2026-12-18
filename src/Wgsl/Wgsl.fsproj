@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Fable.Wgsl</PackageId>
+    <Version>0.1.0</Version>
+    <PackageVersion>0.1.0</PackageVersion>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Description>100%-Fable WGSL shader expression DSL (Ast, Emit, Dsl): the eager builder that turns F# code into the shader IR, published so Fable consumers compile it from sources.</Description>
+    <Authors>fradav</Authors>
+    <PackageTags>fable;fsharp;wgsl;shader;fable-javascript</PackageTags>
+    <RepositoryUrl>https://github.com/fradav/webgpu</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Published as the Fable.Wgsl source package (see publish.yml: the
+         tag/dispatch workflow runs the golden gate, packs and pushes to
+         nuget.org through trusted publishing).
+         The ported FShade.WGSL assembler lives in src/Wgsl.Backend: it is
+         .NET-verified by the golden tests and only becomes Fable-verified in
+         phase 3, so it must not sit in this Fable-compiled project. -->
+  </PropertyGroup>
+  <!-- Fable consumers compile from sources: ship the project file and the
+       sources under fable/ (Fable recognizes a source package by the fsproj
+       in fable/, see Fable.Compiler/ProjectCracker.fs). Same layout as
+       src/WebGPU's Fable.Browser.WebGPU package. -->
+  <ItemGroup>
+    <None Include="Wgsl.fsproj;Ast.fs;Emit.fs;Dsl.fs" Pack="true" PackagePath="fable/" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Ast.fs" />
+    <Compile Include="Emit.fs" />
+    <Compile Include="Dsl.fs" />
+  </ItemGroup>
+  <Import Project="..\..\.paket\Paket.Restore.targets" />
+</Project>
