@@ -50,6 +50,15 @@ jobs:
           dotnet tool restore
           dotnet paket restore
 
+      # FShade gitignores .paket/, so the checkout has no Paket.Restore.targets
+      # until paket has run there once; the golden gate builds FShade projects
+      # through ProjectReferences and needs it.
+      - name: Restore the FShade checkout
+        working-directory: vendor/FShade
+        run: |
+          dotnet tool restore
+          dotnet paket restore
+
       - name: Golden gate (Wgsl.Backend vs FShade.WGSL)
         run: ./build.sh -t Golden
         env:
