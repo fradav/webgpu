@@ -113,7 +113,15 @@ Target.create "Spike" (fun _ ->
 /// (see src/Wgsl/JOURNAL.md). Requires the FShade clone checked out next to
 /// this repo; not wired into Default/Test/Pack.
 Target.create "Golden" (fun _ ->
-    dotnet "test" (sprintf "\"%s\"" (Path.Combine(repoRoot, "tests/Wgsl.Golden.Tests/Wgsl.Golden.Tests.fsproj")))
+    // FSHADE_ROOT overrides the default sibling-checkout location of FShade
+    // (used by the publish workflow, which checks the repository out where
+    // Actions puts it and passes the path here).
+    let rootArg =
+        match Environment.GetEnvironmentVariable "FSHADE_ROOT" with
+        | null | "" -> ""
+        | root -> sprintf " -p:FShadeRoot=\"%s\"" root
+    dotnet "test"
+        (sprintf "\"%s\"%s" (Path.Combine(repoRoot, "tests/Wgsl.Golden.Tests/Wgsl.Golden.Tests.fsproj")) rootArg)
     |> ignore
     Trace.log "Golden done")
 

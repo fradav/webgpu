@@ -21,16 +21,15 @@ jobs:
       - uses: actions/checkout@v4
 
       # The golden gate compares the Wgsl.Backend output against the
-      # FShade.WGSL backend; the test project references that repository at
-      # the fixed sibling path ../../../FShade, so it is checked out here and
-      # symlinked into that position.
+      # FShade.WGSL backend; the test project takes the FShade repository
+      # root from the FShadeRoot MSBuild property (FSHADE_ROOT environment
+      # variable for the FAKE Golden target), so the checkout can stay where
+      # Actions puts it.
       - uses: actions/checkout@v4
         with:
           repository: fradav/FShade
           ref: wgsl-backend
           path: vendor/FShade
-      - name: Wire the FShade checkout
-        run: ln -s "$GITHUB_WORKSPACE/vendor/FShade" "$GITHUB_WORKSPACE/../../FShade"
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -53,6 +52,8 @@ jobs:
 
       - name: Golden gate (Wgsl.Backend vs FShade.WGSL)
         run: ./build.sh -t Golden
+        env:
+          FSHADE_ROOT: ${{ github.workspace }}/vendor/FShade
 
       - name: Build and pack
         run: ./build.sh -t Pack

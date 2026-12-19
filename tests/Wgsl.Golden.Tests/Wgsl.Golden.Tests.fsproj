@@ -20,9 +20,14 @@
     <Compile Include="../../spike/RaytraceShaders.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
+  <PropertyGroup>
+    <!-- Repository root of FShade; locally the sibling checkout, in CI passed
+         as -p:FShadeRoot=<checkout path> (see .github/workflows/publish.yml). -->
+    <FShadeRoot Condition="'$(FShadeRoot)' == ''">$(MSBuildThisFileDirectory)../../../FShade</FShadeRoot>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Wgsl.Backend\Wgsl.Backend.fsproj" />
-    <ProjectReference Include="..\..\..\FShade\src\Libs\FShade.WGSL\FShade.WGSL.fsproj" />
+    <ProjectReference Include="$(FShadeRoot)/src/Libs/FShade.WGSL/FShade.WGSL.fsproj" />
   </ItemGroup>
   <Import Project="..\..\.paket\Paket.Restore.targets" />
 </Project>
